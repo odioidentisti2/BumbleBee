@@ -22,6 +22,22 @@ style.textContent = css;
 document.head.appendChild(style);
 
 const navType = performance.getEntriesByType("navigation")[0]?.type;
+const page = document.body.dataset.page;
+const LAST_KEY = "bb-last-page";
+
+// On history traversal the referer reflects the original request, not the
+// entry being left, so recover the real source page from the visit trail.
+if (navType === "back_forward") {
+  const from = sessionStorage.getItem(LAST_KEY);
+  if (from && from !== page) {
+    const { classList } = document.body;
+    [...classList].filter((c) => c.startsWith("from-")).forEach((c) => classList.remove(c));
+    classList.add(`from-${from}`);
+  }
+}
+
+if (page) sessionStorage.setItem(LAST_KEY, page);
+
 if (navType === "navigate" || navType === "back_forward") {
   document.body.classList.add("split-animate");
 }

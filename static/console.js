@@ -39,13 +39,13 @@ function refreshConsole({ dataset = null, model = null } = {}) {
 
   if (page !== "test") return;
 
-  if (dataset) {
-    appendLine([`Dataset: ${dataset.file_name}`]);
-  }
   if (model) {
     appendLine([`Model: ${model.trained ? "trained" : model.file_name}`]);
   }
-
+  if (dataset) {
+    appendLine([`Dataset: ${dataset.file_name}`]);
+  }
+  
   if (dataset && model) {
     appendLine([">  ", { blink: "TEST" }], blankBefore = true);
     return;
