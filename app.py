@@ -5,7 +5,6 @@ import threading
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from itertools import islice
-from pathlib import Path
 from urllib.parse import urlparse
 
 import uvicorn
@@ -17,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 import bumblebee
 
 
+from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -153,25 +153,27 @@ def get_path(file_name, dir):
 
 @app.post("/api/train")
 def run_training(body: dict):
-    dataset_info = body["dataset_info"]
-    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
-    trainingset = bumblebee.load_dataset(dataset_info, kind="Training")
+    csv_dict = body["csv_dict"]
+    csv_dict["path"] = get_path(csv_dict["file_name"], "DATASETS")
+    trainingset = bumblebee.load_dataset(csv_dict, kind=bumblebee.DatasetKind.TRAINING)
     session.model = bumblebee.train(trainingset)
-
     session.trained = True
     return {"success": True, "message": "Training completed"}
 
 @app.post("/api/test")
 def run_testing(body: dict):
-    dataset_info = body["dataset_info"]
     model_name = body["model_name"]
-    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
-    testset = bumblebee.load_dataset(dataset_info, kind="Test")
-    session.testset = testset
     if model_name != "FROM TRAIN PAGE":
-        # model_path = get_path(Path(model_name).name, "MODELS")
         session.model = bumblebee.load(model_name)
         session.trained = False
+
+    csv_dict = body["csv_dict"]
+    csv_dict["path"] = get_path(csv_dict["file_name"], "DATASETS")
+    csv_dict["task"] = session.model.task
+    csv_dict["tox_map"] = session.model.tox_map
+
+    testset = bumblebee.load_dataset(csv_dict, kind=bumblebee.DatasetKind.TEST)
+    session.testset = testset
     bumblebee.test(testset, session.model)
     return {"success": True}
 

@@ -1,5 +1,3 @@
-from typing import Any, Literal
-
 import base64
 import torch
 import io
@@ -10,6 +8,7 @@ from model import MAG
 from explainer_att import AttentionExplainer
 from explainer_ig import IGExplainer
 
+from enum import StrEnum
 
 # CV
 from preprocessing import cv_subsets
@@ -44,6 +43,7 @@ def configure_reproducibility(use_deterministic: bool = True):
 def save(model: MAG, model_name: str,) -> None:
     ckpt = {
         'task': model.task,
+        'tox_map': model.tox_map,
         'state_dict': model.state_dict(),
         'calibration': getattr(model, 'calibration_data', None),
     }
@@ -58,6 +58,7 @@ def load(model_name: str) -> MAG:
     model = MAG(DEVICE)
     model.load_state_dict(ckpt['state_dict'])
     model.task = ckpt['task']
+    model.tox_map = ckpt.get('tox_map')  # .get: older checkpoints have no key
     model.calibration_data = ckpt['calibration']
     logger.info(f"\nLoaded model {model_name} with task: {model.task}")
     return model
@@ -85,21 +86,33 @@ def load(model_name: str) -> MAG:
 #     logger.info(cv_tracker.summary())  # Print summary
 
 
-def load_dataset(dataset_info: dict, kind: Literal["Training", "Test", "Validation"]):
-    logger.info(f"{kind} set: {dataset_info['file_name']}")
+class DatasetKind(StrEnum):
+    TRAINING = "Training"
+    TEST = "Test"
+    VALIDATION = "Validation"
+
+def load_dataset(csv_info: dict, kind: DatasetKind):
+    logger.info(f"{kind} set: {csv_info['file_name']}")
     logger.info("\nLoading...")
-    graphs = load_from_csv(dataset_info)
-    logger.info(f" Loaded {len(graphs)} structures")
-    if kind == 'Training':
-        dataset = Trainingset(graphs)
+    graphs = load_from_csv(
+        csv_info['path'],
+        task=csv_info['task'],
+        smiles_header=csv_info['smiles_header'],
+        target_header=csv_info['target_header'],
+        tox_map=csv_info.get('tox_map'),
+        split_header=csv_info.get('split_header'),
+    )
+    if kind is DatasetKind.TRAINING:
+        dataset = Trainingset(graphs, csv_info['task'], csv_info.get('tox_map' ))
     else:
-        dataset = Testset(graphs)
-    dataset.task = dataset_info['task']
+        dataset = Testset(graphs)    
+    logger.info(f" Loaded {len(dataset)} structures")
     return dataset
 
     
 def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MAG:    
     ### Reproducibility
+    # Should I end the deterministic behaviour after training?
     configure_reproducibility(use_deterministic=(trainingset.task == 'binary_classification'))
 
     ### DEBUG
@@ -125,7 +138,7 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
 def test(testset: Testset, model: MAG) -> None:
     logger.info("\nTesting...")
-    trainer = Trainer(testset.task, model.device)
+    trainer = Trainer(model.task, model.device)
     trainer.eval(model, testset, flag="Test")
 
 
@@ -146,16 +159,16 @@ def GUI_explain(model: MAG, testset: Testset):
         yield payload
 
 
-def main_loop(trainingset_info: dict, testset_info: dict, model_name: str | None = None):
+def main_loop(train_csv_dict: dict, test_csv_dict: dict, model_name: str | None = None):
     
     if not model_name:  # Train model
 
         ### Training set
-        trainingset = load_dataset(trainingset_info, kind='Training')
+        trainingset = load_dataset(train_csv_dict, kind=DatasetKind.TRAINING)
 
         ### Load validation set (optional)
         validation_set = None
-        validation_set = load_dataset(testset_info, kind='Validation')
+        validation_set = load_dataset(test_csv_dict, kind=DatasetKind.VALIDATION)
 
         ### Train model
         model = train(trainingset, validation_set)
@@ -173,7 +186,7 @@ def main_loop(trainingset_info: dict, testset_info: dict, model_name: str | None
         model = load(model_name)
 
     ### Test 
-    testset = load_dataset(testset_info, kind='Test')
+    testset = load_dataset(test_csv_dict, kind=DatasetKind.TEST)
     test(testset, model)
 
     ### Explain

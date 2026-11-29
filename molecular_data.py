@@ -130,8 +130,7 @@ class Dataset(PyGDataset):
                           drop_last= is_train and len(self) > batch_size,
                           generator=self.generator)
 
-
-class Trainingset(Dataset):
+class InjectedDataset(Dataset):
     injection_probability = 0.001
 
     def __init__(self, graphs):
@@ -164,31 +163,37 @@ class Trainingset(Dataset):
         self.inject_generator = reproducibility.torch_generator()
         return super().get_loader(batch_size, is_train)
 
+class Trainingset(InjectedDataset):
+    def __init__(self, graphs, task, tox_map=None):
+        super().__init__(graphs)
+        self.task = task
+        self.tox_map = tox_map  # binary_classification    
+
 class Testset(Dataset):
     def __init__(self, graphs):
         super().__init__(graphs)
         self.logits = None  # Store predictions
 
 
-def load_from_csv(dataset_info, split=None):
-    task = dataset_info['task']
+def load_from_csv(path, task, smiles_header, target_header,
+                  tox_map=None, split_header=None, split=None):
     graphs = []
-    with open(dataset_info['path'], 'r') as f:
+    with open(path, 'r') as f:
         reader = csv.DictReader(f)
         for row in reader:
-            if split and row[dataset_info['split_header']] != split:
+            if split and row[split_header] != split:
                 continue
-            smiles = row[dataset_info['smiles_header']]
+            smiles = row[smiles_header]
             data = smiles2graph(smiles)
             if not (data
                     and len(data.x.shape) == 2 and data.x.shape[1] == ATOM_DIM
                     and len(data.edge_attr.shape) == 2 and data.edge_attr.shape[1] == BOND_DIM):
                 logger.warning(f"Invalid SMILES: {smiles}")
                 continue
-            label = row[dataset_info['target_header']]
+            label = row[target_header]
             if task == 'binary_classification':
                 data.target = label
-                data.y = torch.tensor(dataset_info['tox_map'][label], dtype=torch.float)
+                data.y = torch.tensor(tox_map[label], dtype=torch.float)
             elif task == 'regression':
                 data.target = float(label)
                 data.y = torch.tensor(data.target, dtype=torch.float)

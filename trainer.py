@@ -53,12 +53,13 @@ class Trainer:
         return total_loss / total  # mean loss
 
     def train(self, model, trainingset, val_set=None):
-        model.task = self.task
+        model.task = trainingset.task
+        model.tox_map = trainingset.tox_map
         self.optim = torch.optim.AdamW(model.parameters(), lr=PARAMS['lr'])
         if PARAMS['early_stop']:
             max_epochs = max(1, PARAMS['max_steps'] * PARAMS['train_batch_size'] // len(trainingset))  # DEBUG (does not reach max_steps)
         else:
-            max_epochs = 10
+            max_epochs = 1
 
         # Configuration of validation + early stop
         val_interval = stopper = None

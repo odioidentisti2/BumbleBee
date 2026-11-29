@@ -179,6 +179,10 @@
   color: #a1a8af;
 }
 
+.task-panel.is-hidden {
+  display: none;
+}
+
 .task-option {
   display: flex;
   align-items: center;

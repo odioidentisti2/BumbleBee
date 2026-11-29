@@ -66,6 +66,8 @@ function escapeHtml(value) {
 // Modal shell
 // =========================
 
+const isTrainPage = document.body.dataset.page === "train";
+
 function buildModal() {
   const template = document.getElementById("csv-preview-template");
   if (!template) {
@@ -199,7 +201,7 @@ function initCsvPreviewModal() {
 
   function updateButtons() {
     backBtn.disabled = state.activeStep === 0;
-    confirmBtn.disabled = state.activeStep !== 2 || !state.task;
+    confirmBtn.disabled = state.activeStep !== 2 || (isTrainPage && !state.task);
   }
 
   // =========================
@@ -207,10 +209,11 @@ function initCsvPreviewModal() {
   // =========================
 
   function updateTaskControls() {
-    const isActive = state.activeStep === 2;
+    const isActive = isTrainPage && state.activeStep === 2;
 
     taskPanel.classList.toggle("is-active", isActive);
-    taskPanel.classList.toggle("is-inactive", !isActive);
+    taskPanel.classList.toggle("is-inactive", isTrainPage && !isActive);
+    taskPanel.classList.toggle("is-hidden", !isTrainPage);
 
     taskInputs.forEach((input) => {
       input.disabled = !isActive;
@@ -352,7 +355,7 @@ function initCsvPreviewModal() {
     if (stepName === "smiles") {
       state.activeStep = 1;
     } else if (stepName === "target") {
-      state.toxClasses = findToxClasses(idx);
+      state.toxClasses = isTrainPage ? findToxClasses(idx) : null;
       state.toxSwapped = false;
       state.activeStep = 2;
     }

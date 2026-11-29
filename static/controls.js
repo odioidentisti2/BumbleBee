@@ -41,7 +41,7 @@ runButton.addEventListener("click", async () => {
   clearConsole();
 
   const body = {
-    dataset_info: dataset,
+    csv_dict: dataset,
     // model_name: model?.file_name ?? null,
     model_name: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
   };
