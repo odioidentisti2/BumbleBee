@@ -115,12 +115,14 @@ body {
 }
 
 .train-page .main-split {
-  grid-template-columns: 2fr 1fr;  
+  --split-to: 2fr 1fr;
+  grid-template-columns: var(--split-to);
   column-gap: 0;
 }
 
 .test-page .main-split {
-  grid-template-columns: 1fr 2fr; 
+  --split-to: 1fr 2fr;
+  grid-template-columns: var(--split-to);
   column-gap: 0;
 }
 
