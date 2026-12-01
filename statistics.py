@@ -80,7 +80,7 @@ class AccuracyTracker(MetricTracker):
     def update(self, logits, targets):
         super().update(logits, targets)
         stats = self.stats[-1]
-        preds = (torch.sigmoid(logits) > 0.5)
+        preds = (logits > 0.5)
         stats['predictions'].extend(preds.tolist())  
         stats['total_samples'] += len(targets)
         stats['num_correct'] += (preds == targets).sum().item()

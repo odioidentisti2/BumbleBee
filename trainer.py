@@ -146,7 +146,7 @@ class EarlyStop:
 
 
 # Custom Hinge that handles target=0.5 for baseline injection
-class BinaryHingeLoss(torch.nn.Module):
+class _BinaryHingeLoss(torch.nn.Module):
     def forward(self, pred, target):
         y = 2 * target - 1  # Convert {0,1} → {-1,+1}
         loss = torch.zeros_like(pred)
@@ -156,3 +156,12 @@ class BinaryHingeLoss(torch.nn.Module):
         # loss[mask_zero] = (pred[mask_zero] + 1).abs()  # Push injected samples toward -1
         loss[mask_nonzero] = torch.clamp(1 - y[mask_nonzero] * pred[mask_nonzero], min=0)
         return loss.mean()
+
+# Custom Hinge that pulls injected samples to the neutral point = 0.5 (baseline)
+class BinaryHingeLoss(torch.nn.Module):
+    def forward(self, pred, target):
+        injected_mask = (target == 0.5)
+        hinge_loss = target * torch.clamp(1 - pred, min=0) \
+                    + (1 - target) * torch.clamp(pred, min=0)
+        neutral_loss = (pred - 0.5).abs()
+        return torch.where(injected_mask, neutral_loss, hinge_loss).mean()
