@@ -133,19 +133,12 @@ class Dataset(PyGDataset):
 class InjectedDataset(Dataset):
     injection_probability = 0.001
 
-    def __init__(self, graphs):
+    def __init__(self, graphs, injected_value):
         super().__init__(graphs)
         self.inject = False
         self.inject_generator = reproducibility.torch_generator()
-        sample = graphs[0].target
-        if isinstance(sample, float):
-            self.avg_target = sum(g.target for g in graphs) / len(graphs)
-        elif isinstance(sample, str):
-            unique_y = set(g.y.item() for g in graphs)
-            self.avg_target = sum(unique_y) / len(unique_y)
-        else:
-            raise ValueError(f"Unexpected target type: {type(sample)}")
-        logger.debug(f" Mean target = {self.avg_target:.2f}")
+        self.injected_value = injected_value
+        logger.debug(f" Injected value = {self.injected_value:.2f}")
         
     def get(self, idx):
         data = super().get(idx)
@@ -155,7 +148,7 @@ class InjectedDataset(Dataset):
             data.x = torch.zeros_like(data.x)
             data.edge_attr = torch.zeros_like(data.edge_attr)
             # Inject baseline target
-            data.y = torch.tensor(self.avg_target, dtype=torch.float)
+            data.y = torch.tensor(self.injected_value, dtype=torch.float)
         return data
         
     def get_loader(self, batch_size, is_train=False):
@@ -165,9 +158,13 @@ class InjectedDataset(Dataset):
 
 class Trainingset(InjectedDataset):
     def __init__(self, graphs, task, tox_map=None):
-        super().__init__(graphs)
+        if task == 'binary_classification':
+            neutral = 0.5
+        else:
+            neutral = sum(g.target for g in graphs) / len(graphs)
+        super().__init__(graphs, injected_value=neutral)
         self.task = task
-        self.tox_map = tox_map  # binary_classification    
+        self.tox_map = tox_map  # for binary_classification    
 
 class Testset(Dataset):
     def __init__(self, graphs):
