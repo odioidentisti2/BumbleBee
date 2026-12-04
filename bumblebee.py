@@ -241,14 +241,14 @@ if __name__ == "__main__":
     device = init_device()
     logger.info(f"DEVICE: {device}")
 
-    # csv_headers = datasets.logp_headers
-    # trainingset_info, testset_info = datasets.logp_train, datasets.logp_test
-    csv_headers = datasets.muta_headers
-    trainingset_info, testset_info = datasets.muta_train, datasets.muta_test
+    csv_headers = datasets.logp_headers
+    trainingset_info, testset_info = datasets.logp_train, datasets.logp_test
+    # csv_headers = datasets.muta_headers
+    # trainingset_info, testset_info = datasets.muta_train, datasets.muta_test
 
     model_name = None
-    # model_name = 'NEW_L4_LOGP_10e.pt'
-    model_name = 'T4_MUTA_HINGE(-1,1)_100e.pt'
+    model_name = 'T4_LOGp_100e.pt'
+    # model_name = 'T4_MUTA_HINGE(-1,1)_100e.pt'
 
     # logger.debug("CV, MUTA, early stop")
 
