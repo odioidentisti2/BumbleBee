@@ -10,8 +10,7 @@ logger = getLogger(__name__)  # INFO
 
 class Trainer:
 
-    def __init__(self, task, tox_map, device):
-        self.device = device
+    def __init__(self, task, tox_map=None):
         self.task = task
         self.optim = None
         if self.task == 'binary_classification':
@@ -26,7 +25,7 @@ class Trainer:
         total_loss = 0
         total = 0
         for batch in loader:
-            batch = batch.to(self.device)
+            batch = batch.to(model.device)
             logits = model(batch)  # Forward pass
             targets = batch.y
             loss = self.criterion(logits, targets)  # Calculate loss
@@ -42,7 +41,7 @@ class Trainer:
         logit_list = []
         with torch.no_grad():
             for batch in loader:
-                batch = batch.to(self.device)
+                batch = batch.to(model.device)
                 logits = model(batch)
                 logit_list.extend(logits.detach().cpu().tolist())
                 if not return_statistics:
@@ -90,7 +89,7 @@ class Trainer:
     def eval(self, model, testset, flag):
         if not testset.blind:
             testset.set_target(model.tox_map)
-        loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[self.device.type])
+        loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
         logits, loss = self._eval(model, loader, return_statistics=(not testset.blind))
         testset.logits = logits  # Store predictions
         if not testset.blind:
@@ -108,7 +107,7 @@ class Trainer:
     def calibrate(self, model, trainingset):
         from explainer import _to_undirected
         model.track_attention()
-        loader = trainingset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[self.device.type])
+        loader = trainingset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
         logits, loss = self._eval(model, loader)
         self.tracker.init()
         self.tracker.update(logits, [g.y.item() for g in trainingset.graphs])

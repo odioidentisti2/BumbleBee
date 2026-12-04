@@ -123,7 +123,7 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
     ### Train
     logger.info("\nTraining...")
-    trainer = Trainer(trainingset.task, trainingset.tox_map, DEVICE)
+    trainer = Trainer(trainingset.task, trainingset.tox_map)
     model = MAG(DEVICE)
     trainer.train(model, trainingset, val_set=validation_set)
 
@@ -141,7 +141,7 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
 def test(testset: Testset, model: MAG) -> None:
     logger.info("\nTesting...")
-    trainer = Trainer(model.task, model.device)
+    trainer = Trainer(model.task, model.tox_map)
     trainer.eval(model, testset, flag="Test")
 
 
@@ -181,8 +181,8 @@ def _main_loop(train_info, test_info, csv_headers, model_name=None):
         # trainer.eval(model, trainingset, flag="Train")
 
         ### Save model
-        model_name = "T4_MUTA_HINGE(-1,1)_100e.pt"
-        save(model, model_name)
+        # model_name = "T4_MUTA_HINGE(-1,1)_100e.pt"
+        # save(model, model_name)
         # model = load(model_name)
 
     else:  # Load saved model
@@ -248,7 +248,7 @@ if __name__ == "__main__":
 
     model_name = None
     # model_name = 'NEW_L4_LOGP_10e.pt'
-    # model_name = 'T4_MUTA_HINGE05_100e.pt'
+    model_name = 'T4_MUTA_HINGE(-1,1)_100e.pt'
 
     # logger.debug("CV, MUTA, early stop")
 
