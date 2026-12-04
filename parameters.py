@@ -7,8 +7,8 @@ OPTIMAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # For speed/memory tradeoff (DON'T 
 MODEL_BASE_DIR = "MODELS"
 
 reproducibility_params = {
-    # 'RAND_SEED': 42,
-    'RAND_SEED': 15,
+    'RAND_SEED': 42,
+    # 'RAND_SEED': 15,
 }
 
 train_params = {
