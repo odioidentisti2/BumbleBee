@@ -148,9 +148,12 @@ class Dataset(PyGDataset):
     def set_target(self, tox_map=None):
         for g in self.graphs:
             if tox_map is not None:
-                g.y = torch.tensor(tox_map[g.label], dtype=torch.float)
+                number = tox_map[g.label]
+                g.target_label = f"{number:+}"  # binary classification: signed numerical target label
             else:
-                g.y = torch.tensor(float(g.label), dtype=torch.float)
+                number = float(g.label)
+                g.target_label = g.label  # regression: as is
+            g.y = torch.tensor(number, dtype=torch.float)
     
     def get_loader(self, batch_size, is_train=False):
         self.generator = reproducibility.torch_generator()
@@ -212,4 +215,4 @@ class Testset(Dataset):
     #         encoding += [0]
     #     else:
     #         encoding += [1]
-    # return encoding 
+    # return encoding

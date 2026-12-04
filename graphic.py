@@ -76,13 +76,13 @@ def draw(graph, atom_colors, bond_colors, atom_indices=False, bond_indices=True)
     opts.prepareMolsBeforeDrawing = False  # Important for custom drawing
 
     # Legend: ID, SMILES, target
-    fields = (("ID:", "id"), (None, "smiles"), ("Target:", "y"))
+    fields = (("ID", "id"), (None, "smiles"), ("Target", "target_label"))
     parts = []
     for field, attr in fields:
         value = getattr(graph, attr, None)
         if value is None or value == "":
             continue
-        parts.append(str(value) if field is None else f"{field} = {value}")
+        parts.append(str(value) if field is None else f"{field} : {value}")
     legend = "\n".join(parts)
 
     # Draw molecule with highlighting
