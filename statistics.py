@@ -66,7 +66,7 @@ class AccuracyTracker(MetricTracker):
     
     def update(self, logits, targets):
         super().update(logits, targets)
-        self.stats[-1]['predictions'] = [l > 0 for l in logits]
+        self.stats[-1]['predictions'] = [l > 0.5 for l in logits]
 
     def metric(self, index=-1):
         run = self.stats[index]
