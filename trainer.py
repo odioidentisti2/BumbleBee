@@ -98,6 +98,7 @@ class Trainer:
             targets = [g.y.item() for g in testset.graphs]
             self.tracker.init()
             self.tracker.update(logits, targets)
+            logger.info(f" Predictions: {self.tracker.stats[-1]['predictions']}")  # DEBUG
             metric = self.tracker.metric()
             logger.info(f"> {flag}: Loss {loss:.3f}  Metric {metric:.3f}")
             return metric
