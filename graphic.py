@@ -76,7 +76,7 @@ def draw(graph, atom_colors, bond_colors, atom_indices=False, bond_indices=True)
     opts.prepareMolsBeforeDrawing = False  # Important for custom drawing
 
     # Legend: ID, SMILES, target
-    fields = (("ID", "id"), (None, "smiles"), ("Target", "target_label"))
+    fields = (("ID", "id"), (None, "smiles"), ("TARGET", "target_label"))
     parts = []
     for field, attr in fields:
         value = getattr(graph, attr, None)
