@@ -40,37 +40,24 @@ class MetricTracker:
 
 class R2Tracker(MetricTracker):
     """Tracks R² (coefficient of determination) for regression tasks."""
-    
-    values = {
-        'targets_sum': 0.0,
-        'targets_squared_sum': 0.0,
-        'residuals_squared_sum': 0.0,
-        'total_samples': 0
-    }
 
-    def __init__(self):
-        super().__init__()
-
-    def update(self, logits, targets):
-        super().update(logits, targets)
-        stats = self.stats[-1]
-        stats['total_samples'] = len(targets)
-        stats['targets_sum'] = sum(targets)
-        stats['targets_squared_sum'] = sum(t * t for t in targets)
-        stats['residuals_squared_sum'] = sum((t - l) ** 2 for t, l in zip(targets, logits))
+    values = {}
 
     def metric(self, index=-1):
         run = self.stats[index]
-        ss_total = run['targets_squared_sum'] - (run['targets_sum'] ** 2) / run['total_samples']
-        return 1 - (run['residuals_squared_sum'] / ss_total) if ss_total != 0 else 0
+        targets, logits = run['targets'], run['logits']
+        n = len(targets)
+        if n == 0:
+            return 0
+        targets_sum = sum(targets)
+        ss_total = sum(t * t for t in targets) - targets_sum ** 2 / n
+        ss_residual = sum((t - l) ** 2 for t, l in zip(targets, logits))
+        return 1 - ss_residual / ss_total if ss_total != 0 else 0
 
 
 class AccuracyTracker(MetricTracker):
-    
-    values = {
-        'num_correct': 0,
-        'total_samples': 0,
-    }
+
+    values = {}
 
     def __init__(self):
         super().__init__()
@@ -78,15 +65,12 @@ class AccuracyTracker(MetricTracker):
     
     def update(self, logits, targets):
         super().update(logits, targets)
-        stats = self.stats[-1]
-        preds = [l > 0.5 for l in logits]
-        stats['predictions'] = preds
-        stats['total_samples'] = len(targets)
-        stats['num_correct'] = sum(p == t for p, t in zip(preds, targets))
+        self.stats[-1]['predictions'] = [l > 0.5 for l in logits]
 
     def metric(self, index=-1):
         run = self.stats[index]
-        return run['num_correct'] / run['total_samples'] if run['total_samples'] > 0 else 0
+        preds, targets = run['predictions'], run['targets']
+        return sum(p == t for p, t in zip(preds, targets)) / len(targets) if targets else 0
 
 
 class CVTracker:
