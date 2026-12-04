@@ -181,8 +181,8 @@ def _main_loop(train_info, test_info, csv_headers, model_name=None):
         # trainer.eval(model, trainingset, flag="Train")
 
         ### Save model
-        model_name = "T4_LOGp_100e.pt"
-        save(model, model_name)
+        # model_name = "T4_LOGp_100e.pt"
+        # save(model, model_name)
         # model = load(model_name)
 
     else:  # Load saved model
