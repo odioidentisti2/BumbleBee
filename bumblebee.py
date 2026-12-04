@@ -181,8 +181,8 @@ def _main_loop(train_info, test_info, csv_headers, model_name=None):
         # trainer.eval(model, trainingset, flag="Train")
 
         ### Save model
-        model_name = "T4_MUTA_HINGE05_100e.pt"
-        save(model, model_name)
+        # model_name = "T4_MUTA_HINGE05_100e.pt"
+        # save(model, model_name)
         # model = load(model_name)
 
     else:  # Load saved model
@@ -248,7 +248,7 @@ if __name__ == "__main__":
 
     model_name = None
     # model_name = 'NEW_L4_LOGP_10e.pt'
-    # model_name = 'T4_MUTA_100e.pt'
+    # model_name = 'T4_MUTA_HINGE05_100e.pt'
 
     # logger.debug("CV, MUTA, early stop")
 
