@@ -10,13 +10,13 @@ logger = getLogger(__name__)  # INFO
 
 class Trainer:
 
-    def __init__(self, task, device):
+    def __init__(self, task, tox_map, device):
         self.device = device
         self.task = task
         self.optim = None
         if self.task == 'binary_classification':
             self.criterion = BinaryHingeLoss()
-            self.tracker = AccuracyTracker()
+            self.tracker = AccuracyTracker(tox_map)
         else:  # regression
             self.criterion = torch.nn.MSELoss()  # Mean Squared Error
             self.tracker =  R2Tracker()
@@ -160,17 +160,13 @@ class EarlyStop:
             model.load_state_dict(self.best_state)
 
 
-# Custom Hinge that handles target=0.5 for baseline injection
+# Custom Hinge that handles target = 0 for baseline injection
 class BinaryHingeLoss(torch.nn.Module):
     def forward(self, pred, target):
-        y = 2 * target - 1  # Convert {0,1} → {-1,+1}
-        loss = torch.zeros_like(pred)
-        mask_zero = (y == 0)  # target = 0.5 -> y = 0
-        mask_nonzero = ~mask_zero
-        loss[mask_zero] = pred[mask_zero].abs()  # Push injected samples toward 0       
-        # loss[mask_zero] = (pred[mask_zero] + 1).abs()  # Push injected samples toward -1
-        loss[mask_nonzero] = torch.clamp(1 - y[mask_nonzero] * pred[mask_nonzero], min=0)
-        return loss.mean()
+        injected = (target == 0)  # injected samples mask (target = 0)
+        hinge_loss = torch.clamp(1 - target * pred, min=0) 
+        neutral_loss = pred.abs()  # pull injected samples toward the boundary 0
+        return torch.where(injected, neutral_loss, hinge_loss).mean()
 
 # # Custom Hinge in the {0,1} space (not {-1,+1})
 # class BinaryHingeLoss(torch.nn.Module):

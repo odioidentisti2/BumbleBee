@@ -9,14 +9,14 @@ muta_train = {
     'task': 'binary_classification',
     'file_name': 'MUTA_train.csv',
     'path': 'DATASETS/MUTA_train.csv',
-    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': 0}
+    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
 }
 
 muta_test = {
     'task': 'binary_classification',
     'file_name': 'MUTA_test.csv',
     'path': 'DATASETS/MUTA_test.csv',
-    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': 0}
+    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
 }
 
 logp_headers = {
@@ -42,7 +42,7 @@ logp_test = {
 #     'task': 'binary_classification',
 #     'file_name': 'MUTA_SARPY_4204.csv',
 #     'path': 'DATASETS/MUTA_SARPY_4204.csv',
-#     'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': 0},
+#     'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1},
 #     # Split info (optional)
 #     'train_split': 'Training',
 #     'test_split': 'Test',

@@ -11,8 +11,8 @@ class MetricTracker:
     def __init__(self):
         self.stats = []
         self.accumulate = False  # set True for cross-validation
-        self.values['logits'] = []  # DEBUG
-        self.values['targets'] = []  # DEBUG
+        # self.values['logits'] = []  # DEBUG
+        # self.values['targets'] = []  # DEBUG
     
     def init(self):
         """Start tracking a new run."""
@@ -26,9 +26,9 @@ class MetricTracker:
         stats['logits'] = list(logits)  # DEBUG:
         stats['targets'] = list(targets)  # DEBUG
 
-    def logits(self, index=-1):  # DEBUG
-        """Recorded logits of a run."""
-        return self.stats[index]['logits']
+    # def logits(self, index=-1):  # DEBUG
+    #     """Recorded logits of a run."""
+    #     return self.stats[index]['logits']
     
     def metric(self, index=-1):
         """Compute metric for specific run. Default: last run."""
@@ -60,18 +60,24 @@ class AccuracyTracker(MetricTracker):
 
     values = {}
 
-    def __init__(self):
+    def __init__(self, tox_map):
         super().__init__()
-        self.values['predictions'] = []  # DEBUG
+        self.target_to_label = {v: k for k, v in tox_map.items()}  # value → class name
+        # self.values['labels'] = []  # DEBUG
+        # self.values['predictions'] = []  # DEBUG
+
+    def logit_to_label(self, value):
+        return self.target_to_label[min(self.target_to_label, key=lambda v: abs(v - value))]
     
     def update(self, logits, targets):
         super().update(logits, targets)
-        self.stats[-1]['predictions'] = [l > 0 for l in logits]
+        self.stats[-1]['labels'] = [self.target_to_label[t] for t in targets]
+        self.stats[-1]['predictions'] = [self.logit_to_label(l) for l in logits]
 
     def metric(self, index=-1):
         run = self.stats[index]
-        preds, targets = run['predictions'], run['targets']
-        return sum(p == t for p, t in zip(preds, targets)) / len(targets) if targets else 0
+        preds, labels = run['predictions'], run['labels']
+        return sum(p == l for p, l in zip(preds, labels)) / len(labels)
 
 
 class CVTracker:

@@ -188,7 +188,7 @@ class InjectedDataset(Dataset):
 class Trainingset(InjectedDataset):
     def __init__(self, records, task, tox_map=None):
         if task == 'binary_classification':
-            neutral = 0.5
+            neutral = 0
         else:
             neutral = sum(float(r.label) for r in records) / len(records)            
         super().__init__(records, injected_value=neutral)

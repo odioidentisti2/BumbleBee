@@ -272,7 +272,7 @@ function initCsvPreviewModal() {
     if (!state.toxClasses) {
       return null;
     }
-    return { [classForBit(0)]: 0, [classForBit(1)]: 1 };
+    return { [classForBit(0)]: -1, [classForBit(1)]: 1 };
   }
 
   // =========================

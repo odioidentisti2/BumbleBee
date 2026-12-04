@@ -123,7 +123,7 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
     ### Train
     logger.info("\nTraining...")
-    trainer = Trainer(trainingset.task, DEVICE)
+    trainer = Trainer(trainingset.task, trainingset.tox_map, DEVICE)
     model = MAG(DEVICE)
     trainer.train(model, trainingset, val_set=validation_set)
 
