@@ -153,9 +153,11 @@ def get_path(file_name, dir):
 
 @app.post("/api/train")
 def run_training(body: dict):
-    csv_dict = body["csv_dict"]
-    csv_dict["path"] = get_path(csv_dict["file_name"], "DATASETS")
-    trainingset = bumblebee.load_dataset(csv_dict, kind=bumblebee.DatasetKind.TRAINING)
+    dataset_info = body["dataset_info"]
+    csv_headers = body["csv_headers"]
+    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
+    trainingset = bumblebee.load_dataset(
+        dataset_info, csv_headers, kind=bumblebee.DatasetKind.TRAINING)
     session.model = bumblebee.train(trainingset)
     session.trained = True
     return {"success": True, "message": "Training completed"}
@@ -167,12 +169,14 @@ def run_testing(body: dict):
         session.model = bumblebee.load(model_name)
         session.trained = False
 
-    csv_dict = body["csv_dict"]
-    csv_dict["path"] = get_path(csv_dict["file_name"], "DATASETS")
-    csv_dict["task"] = session.model.task
-    csv_dict["tox_map"] = session.model.tox_map
+    dataset_info = body["dataset_info"]
+    csv_headers = body["csv_headers"]
+    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
+    dataset_info["task"] = session.model.task
+    dataset_info["tox_map"] = session.model.tox_map
 
-    testset = bumblebee.load_dataset(csv_dict, kind=bumblebee.DatasetKind.TEST)
+    testset = bumblebee.load_dataset(
+        dataset_info, csv_headers, kind=bumblebee.DatasetKind.TEST)
     session.testset = testset
     bumblebee.test(testset, session.model)
     return {"success": True}

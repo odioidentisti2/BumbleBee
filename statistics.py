@@ -1,4 +1,3 @@
-import torch
 from copy import deepcopy
 
 
@@ -21,10 +20,10 @@ class MetricTracker:
         self.stats.append(deepcopy(self.values))
     
     def update(self, logits, targets):
-        """Update statistics for current run."""
+        """Record the current run's logits and targets (lists)."""
         stats = self.stats[-1]
-        stats['logits'].extend(logits.tolist())  # DEBUG:
-        stats['targets'].extend(targets.tolist())  # DEBUG
+        stats['logits'] = list(logits)  # DEBUG:
+        stats['targets'] = list(targets)  # DEBUG
 
     def logits(self, index=-1):  # DEBUG
         """Recorded logits of a run."""
@@ -55,10 +54,10 @@ class R2Tracker(MetricTracker):
     def update(self, logits, targets):
         super().update(logits, targets)
         stats = self.stats[-1]
-        stats['total_samples'] += len(targets)
-        stats['targets_sum'] += targets.sum().item()
-        stats['targets_squared_sum'] += (targets ** 2).sum().item()
-        stats['residuals_squared_sum'] += ((targets - logits) ** 2).sum().item()
+        stats['total_samples'] = len(targets)
+        stats['targets_sum'] = sum(targets)
+        stats['targets_squared_sum'] = sum(t * t for t in targets)
+        stats['residuals_squared_sum'] = sum((t - l) ** 2 for t, l in zip(targets, logits))
 
     def metric(self, index=-1):
         run = self.stats[index]
@@ -80,10 +79,10 @@ class AccuracyTracker(MetricTracker):
     def update(self, logits, targets):
         super().update(logits, targets)
         stats = self.stats[-1]
-        preds = (logits > 0.5)
-        stats['predictions'].extend(preds.tolist())  
-        stats['total_samples'] += len(targets)
-        stats['num_correct'] += (preds == targets).sum().item()
+        preds = [l > 0.5 for l in logits]
+        stats['predictions'] = preds
+        stats['total_samples'] = len(targets)
+        stats['num_correct'] = sum(p == t for p, t in zip(preds, targets))
 
     def metric(self, index=-1):
         run = self.stats[index]

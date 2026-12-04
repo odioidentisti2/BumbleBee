@@ -57,8 +57,8 @@ def compare(sample1, sample2):
 
 if __name__ == "__main__":
     start = time.time()
-    aw42, ig42 = main_loop(datasets.logp_split, device, 'logp_rand42_inj.pt')
-    aw15, ig15 = main_loop(datasets.logp_split, device, 'logp_rand15_inj.pt')
+    aw42, ig42 = _main_loop(datasets.logp_split, device, 'logp_rand42_inj.pt')
+    aw15, ig15 = _main_loop(datasets.logp_split, device, 'logp_rand15_inj.pt')
     utils.make_header("ATTENTION")
     compare(aw42, aw15)
     utils.make_header("IG FEATURES")

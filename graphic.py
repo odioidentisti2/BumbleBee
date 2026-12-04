@@ -75,8 +75,15 @@ def draw(graph, atom_colors, bond_colors, atom_indices=False, bond_indices=True)
     opts.annotationFontScale = 0.8  # Adjust font size for bond labels
     opts.prepareMolsBeforeDrawing = False  # Important for custom drawing
 
-    target_label = graph.label if hasattr(graph, 'label') else f"{graph.y.item():.2f}"
-    legend = f"{graph.smiles}\nendpoint = {target_label}"  #\nPrediction: {getattr(graph, 'prediction', float('nan')):.2f}"
+    # Legend: ID, SMILES, target
+    fields = (("ID", "id"), (None, "smiles"), ("endpoint", "label"))
+    parts = []
+    for field, attr in fields:
+        value = getattr(graph, attr, None)
+        if value is None or value == "":
+            continue
+        parts.append(str(value) if field is None else f"{field} = {value}")
+    legend = "\n".join(parts)
 
     # Draw molecule with highlighting
     drawer.DrawMolecule(graph.mol,

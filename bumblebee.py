@@ -2,7 +2,8 @@ import base64
 import torch
 import io
 
-from molecular_data import Testset, Trainingset, load_from_csv
+from csv_utils import read_csv
+from molecular_data import Testset, Trainingset
 from trainer import Trainer
 from model import MAG
 from explainer_att import AttentionExplainer
@@ -91,21 +92,23 @@ class DatasetKind(StrEnum):
     TEST = "Test"
     VALIDATION = "Validation"
 
-def load_dataset(csv_info: dict, kind: DatasetKind):
-    logger.info(f"{kind} set: {csv_info['file_name']}")
+
+def load_dataset(dataset_info: dict, csv_headers: dict, kind: DatasetKind):
+    logger.info(f"{kind} set: {dataset_info['file_name']}")
     logger.info("\nLoading...")
-    graphs = load_from_csv(
-        csv_info['path'],
-        task=csv_info['task'],
-        smiles_header=csv_info['smiles_header'],
-        target_header=csv_info['target_header'],
-        tox_map=csv_info.get('tox_map'),
-        split_header=csv_info.get('split_header'),
-    )
+    records = read_csv(dataset_info['path'], csv_headers)
+    
     if kind is DatasetKind.TRAINING:
-        dataset = Trainingset(graphs, csv_info['task'], csv_info.get('tox_map' ))
+
+        if dataset_info['task'] == 'binary_classification':
+            classes = set(r.label for r in records)
+            if len(classes) > 2:
+                raise ValueError(f"Multiclass not supported, got {len(classes)} classes: {classes}")  # HANDLE IT!
+        
+        dataset = Trainingset(records, dataset_info['task'], dataset_info.get('tox_map' ))
     else:
-        dataset = Testset(graphs)    
+        dataset = Testset(records)
+    
     logger.info(f" Loaded {len(dataset)} structures")
     return dataset
 
@@ -159,19 +162,19 @@ def GUI_explain(model: MAG, testset: Testset):
         yield payload
 
 
-def main_loop(train_csv_dict: dict, test_csv_dict: dict, model_name: str | None = None):
+def _main_loop(train_info, test_info, csv_headers, model_name=None):
     
     if not model_name:  # Train model
 
         ### Training set
-        trainingset = load_dataset(train_csv_dict, kind=DatasetKind.TRAINING)
+        trainingset = load_dataset(train_info, csv_headers, kind=DatasetKind.TRAINING)
 
         ### Load validation set (optional)
-        validation_set = None
-        validation_set = load_dataset(test_csv_dict, kind=DatasetKind.VALIDATION)
+        # validation_set = None
+        # validation_set = load_dataset(test_info, csv_headers, kind=DatasetKind.VALIDATION)
 
         ### Train model
-        model = train(trainingset, validation_set)
+        model = train(trainingset, validation_set=None)
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")
@@ -186,7 +189,7 @@ def main_loop(train_csv_dict: dict, test_csv_dict: dict, model_name: str | None 
         model = load(model_name)
 
     ### Test 
-    testset = load_dataset(test_csv_dict, kind=DatasetKind.TEST)
+    testset = load_dataset(test_info, csv_headers, kind=DatasetKind.TEST)
     test(testset, model)
 
     ### Explain
@@ -238,9 +241,10 @@ if __name__ == "__main__":
     device = init_device()
     logger.info(f"DEVICE: {device}")
 
+    csv_headers = datasets.logp_headers
     trainingset_info, testset_info = datasets.logp_train, datasets.logp_test
-    # trainingset_info, testset_info = datasets.logp_train, datasets.logp_test
-    # trainingset_info = datasets.logp_split
+    # csv_headers = datasets.muta_headers
+    # trainingset_info, testset_info = datasets.muta_train, datasets.muta_test
 
     model_name = None
     # model_name = 'NEW_L4_LOGP_10e.pt'
@@ -250,7 +254,7 @@ if __name__ == "__main__":
 
     start_time = time.time()
     # crossvalidation(trainingset_info, DEVICE)
-    main_loop(trainingset_info, testset_info, model_name)
+    _main_loop(trainingset_info, testset_info, csv_headers, model_name)
     logger.info(f"\nTOTAL TIME: {time.time() - start_time:.0f}s")
 
 

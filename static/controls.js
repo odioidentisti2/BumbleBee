@@ -3,14 +3,15 @@ const nextButton = document.querySelector(".nav-next");
 const regions = document.querySelectorAll(".controls, .nav-bar");
 const setRunning = (running) => regions.forEach((el) => (el.inert = running));
 
-let dataset = null;
+let datasetInfo = null;
+let csvHeaders = null;
 let model = null;
 const endpoint = `/api/${document.body.dataset.page}`;
 
 
 function refreshControls() {
   const page = document.body.dataset.page;
-  const ready = page === "train" ? Boolean(dataset) : Boolean(dataset && model);
+  const ready = page === "train" ? Boolean(datasetInfo) : Boolean(datasetInfo && model);
   runButton.disabled = !ready;
   // nextButton.disabled = true;
 }
@@ -19,30 +20,31 @@ function refreshControls() {
 if (document.body.dataset.hasTrainedModel === "true") {
   model = { trained: true };
   refreshControls();
-  refreshConsole({ dataset, model });
+  refreshConsole({ dataset: datasetInfo, model });
 }
 
 document.addEventListener("dataset:selected", (event) => {
-  dataset = event.detail;
+  datasetInfo = event.detail.dataset_info;
+  csvHeaders = event.detail.csv_headers;
   refreshControls();
-  refreshConsole({ dataset, model });
+  refreshConsole({ dataset: datasetInfo, model });
 });
 
 document.addEventListener("model:selected", (event) => {
   model = event.detail;
   refreshControls();
-  refreshConsole({ dataset, model });
+  refreshConsole({ dataset: datasetInfo, model });
 });
 
 runButton.addEventListener("click", async () => {
-  if (!dataset) return;
+  if (!datasetInfo) return;
 
   setRunning(true);
   clearConsole();
 
   const body = {
-    csv_dict: dataset,
-    // model_name: model?.file_name ?? null,
+    dataset_info: datasetInfo,
+    csv_headers: csvHeaders,
     model_name: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
   };
 

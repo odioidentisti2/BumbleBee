@@ -6,7 +6,8 @@ from torch_geometric.loader import  DataLoader
 from rdkit import Chem
 from rdkit.Chem.SaltRemover import SaltRemover
 import reproducibility
-import csv
+
+from dataclasses import dataclass
 
 from rdkit import RDLogger
 RDLogger.DisableLog('rdApp.*')  # Disable warnings
@@ -105,15 +106,36 @@ def smiles2graph(smiles):
         bond_features(mol.GetBondBetweenAtoms(src.item(), dst.item()))
         for src, dst in edge_index.T
     ], dtype=torch.float)
-    return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr, mol=mol, smiles=smiles)
+    return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr, mol=mol)
     ## DO I NEED TO KEEP mol? IT IS USED IN THE EXPLAINER ONLY
 
 
+@dataclass
+class MoleculeRecord:
+    smiles: str
+    label: str | None = None
+    id: str | None = None
+
+
 class Dataset(PyGDataset):
-    def __init__(self, graphs):
+    def __init__(self, records: list[MoleculeRecord]):
         super().__init__()
-        self.graphs = graphs
         self.generator = reproducibility.torch_generator()
+        self.graphs = []
+        for r in records:
+            g = smiles2graph(r.smiles)
+
+            if not (g
+                    and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
+                    and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
+                logger.warning(f"Invalid SMILES: {r.smiles}")
+                continue
+
+            g.smiles, g.label, g.id = r.smiles, r.label, r.id
+            self.graphs.append(g)
+
+        if not self.graphs:
+            raise ValueError("No data loaded. Check input file.")
 
     def len(self):
         return len(self.graphs)
@@ -121,7 +143,14 @@ class Dataset(PyGDataset):
     def get(self, idx):
         graph = self.graphs[idx]
         graph.idx = idx
-        return graph  
+        return graph
+
+    def set_target(self, tox_map=None):
+        for g in self.graphs:
+            if tox_map is not None:
+                g.y = torch.tensor(tox_map[g.label], dtype=torch.float)
+            else:
+                g.y = torch.tensor(float(g.label), dtype=torch.float)
     
     def get_loader(self, batch_size, is_train=False):
         self.generator = reproducibility.torch_generator()
@@ -157,51 +186,21 @@ class InjectedDataset(Dataset):
         return super().get_loader(batch_size, is_train)
 
 class Trainingset(InjectedDataset):
-    def __init__(self, graphs, task, tox_map=None):
+    def __init__(self, records, task, tox_map=None):
         if task == 'binary_classification':
             neutral = 0.5
         else:
-            neutral = sum(g.target for g in graphs) / len(graphs)
-        super().__init__(graphs, injected_value=neutral)
+            neutral = sum(float(r.label) for r in records) / len(records)            
+        super().__init__(records, injected_value=neutral)
         self.task = task
-        self.tox_map = tox_map  # for binary_classification    
+        self.tox_map = tox_map  # for binary_classification
 
 class Testset(Dataset):
     def __init__(self, graphs):
         super().__init__(graphs)
         self.logits = None  # Store predictions
+        self.blind = getattr(self.graphs[0], 'label', None) is None  # True if no target values
 
-
-def load_from_csv(path, task, smiles_header, target_header,
-                  tox_map=None, split_header=None, split=None):
-    graphs = []
-    with open(path, 'r') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            if split and row[split_header] != split:
-                continue
-            smiles = row[smiles_header]
-            data = smiles2graph(smiles)
-            if not (data
-                    and len(data.x.shape) == 2 and data.x.shape[1] == ATOM_DIM
-                    and len(data.edge_attr.shape) == 2 and data.edge_attr.shape[1] == BOND_DIM):
-                logger.warning(f"Invalid SMILES: {smiles}")
-                continue
-            label = row[target_header]
-            if task == 'binary_classification':
-                data.target = label
-                data.y = torch.tensor(tox_map[label], dtype=torch.float)
-            elif task == 'regression':
-                data.target = float(label)
-                data.y = torch.tensor(data.target, dtype=torch.float)
-            graphs.append(data)
-    if not graphs:
-        raise ValueError("No data")
-    if task == 'binary_classification':
-        classes = set(g.target for g in graphs)
-        if len(classes) != 2:
-            raise ValueError(f"Multiclass not supported, got {len(classes)} classes: {classes}")  # HANDLE IT!
-    return graphs
 
 
 # def encoding(value, choices, include_unknown=True):

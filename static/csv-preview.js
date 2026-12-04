@@ -162,46 +162,49 @@ function initCsvPreviewModal() {
   // Column wizard
   // =========================
 
+  const COLUMN_STEPS = ["smiles", "target", "cas"];
+
+  function headerFor(stepName) {
+    const idx = state.selections[stepName];
+    return idx >= 0 ? state.headers[idx] : null;
+  }
+
   function activeStepName() {
-    if (state.activeStep === 0) {
-      return "smiles";
-    }
-    if (state.activeStep === 1) {
-      return "target";
-    }
-    return "cas";
+    return COLUMN_STEPS[state.activeStep];
   }
 
   function isHeaderSelected(idx) {
-    return Object.values(state.selections).includes(idx);
+    return COLUMN_STEPS.some((name) => state.selections[name] === idx);
+  }
+
+  function setStepState(stepName, complete, active) {
+    const node = stepNodes[stepName];
+    node.classList.toggle("is-complete", complete);
+    node.classList.toggle("is-active", active);
+    node.classList.toggle("is-inactive", !complete && !active);
+    const valueNode = node.querySelector(".csv-selection-value");
+    if (valueNode) {
+      valueNode.textContent = headerFor(stepName) ?? "";
+    }
   }
 
   function updateSteps() {
-    ["smiles", "target", "cas", "task"].forEach((stepName, idx) => {
-      const node = stepNodes[stepName];
-      const valueNode = node.querySelector(".csv-selection-value");
-
-      node.classList.remove("is-active", "is-inactive", "is-complete");
-      if (idx < state.activeStep) {
-        node.classList.add("is-complete");
-      } else if (state.activeStep === 2 && (stepName === "cas" || stepName === "task")) {
-        node.classList.add("is-active");
-      } else if (idx === state.activeStep) {
-        node.classList.add("is-active");
-      } else {
-        node.classList.add("is-inactive");
-      }
-
-      if (valueNode) {
-        const headerIndex = state.selections[stepName];
-        valueNode.textContent = headerIndex >= 0 ? state.headers[headerIndex] : "";
-      }
+    COLUMN_STEPS.forEach((name, idx) => {
+      setStepState(name, idx < state.activeStep, idx === state.activeStep);
     });
+    // The task selector is the final step, and only exists on the train page.
+    setStepState("task", false, isTrainPage && state.activeStep === 2);
+  }
+
+  function isTargetSkippable() {
+    // Test page: the target column is optional (blind predictions).
+    return !isTrainPage && state.activeStep === 1 && state.selections.smiles >= 0;
   }
 
   function updateButtons() {
     backBtn.disabled = state.activeStep === 0;
-    confirmBtn.disabled = state.activeStep !== 2 || (isTrainPage && !state.task);
+    confirmBtn.disabled = (state.activeStep !== 2 && !isTargetSkippable())
+      || (isTrainPage && !state.task);
   }
 
   // =========================
@@ -300,10 +303,7 @@ function initCsvPreviewModal() {
     state.headers = [];
     state.rows = [];
     state.activeStep = 0;
-    state.selections.smiles = -1;
-    state.selections.target = -1;
-    state.selections.cas = -1;
-    resetTask();
+    clearStep(0);
   }
 
   function resetTask() {
@@ -313,16 +313,9 @@ function initCsvPreviewModal() {
   }
 
   function clearStep(stepIndex) {
-    if (stepIndex <= 0) {
-      state.selections.smiles = -1;
-      state.selections.target = -1;
-      state.selections.cas = -1;
-    } else if (stepIndex === 1) {
-      state.selections.target = -1;
-      state.selections.cas = -1;
-    } else {
-      state.selections.cas = -1;
-    }
+    COLUMN_STEPS.slice(stepIndex).forEach((name) => {
+      state.selections[name] = -1;
+    });
 
     if (stepIndex < 2) {
       resetTask();
@@ -374,19 +367,41 @@ function initCsvPreviewModal() {
   });
 
   confirmBtn.addEventListener("click", () => {
+    // Test page: ">" on the target step means "no target" — advance to the
+    // ID step instead of submitting, so the ID column stays selectable.
+    if (isTargetSkippable()) {
+      state.activeStep = 2;
+      renderTable();
+      return;
+    }
+
     closeModal();
+
+    const headerDict = {};
+    const smilesHeader = headerFor("smiles");
+    if (smilesHeader) {
+      headerDict.smiles = smilesHeader;
+    }
+    const targetHeader = headerFor("target");
+    if (targetHeader) {
+      headerDict.target = targetHeader;
+    }
+    const casHeader = headerFor("cas");
+    if (casHeader) {
+      headerDict.id = casHeader;
+    }
 
     document.dispatchEvent(new CustomEvent("dataset:selected", {
       detail: {
-        task: state.task,
-        file_name: state.file.name,
-        smiles_header: state.headers[state.selections.smiles] || "",
-        target_header: state.headers[state.selections.target] || "",
-        id_header: state.selections.cas >= 0 ? state.headers[state.selections.cas] : "",
-        tox_map: currentToxMap(),
+        dataset_info: {
+          task: state.task,
+          file_name: state.file.name,
+          tox_map: currentToxMap(),
+        },
+        csv_headers: headerDict,
       },
     }));
-   });
+  });
 
   taskInputs.forEach((input) => {
     input.addEventListener("change", () => {

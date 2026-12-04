@@ -27,34 +27,37 @@ class Trainer:
         total = 0
         for batch in loader:
             batch = batch.to(self.device)
-            targets = batch.y
             logits = model(batch)  # Forward pass
+            targets = batch.y
             loss = self.criterion(logits, targets)  # Calculate loss
             self.optim.zero_grad(); loss.backward(); self.optim.step()  # Learning step
             total_loss += loss.item() * batch.num_graphs
             total += batch.num_graphs
         return total_loss / total  # mean loss
 
-    def _eval(self, model, loader):
+    def _eval(self, model, loader, return_statistics=True):
         model.eval()  # set evaluation mode
         total_loss = 0
         total = 0
-        self.tracker.init()
+        logit_list = []
         with torch.no_grad():
             for batch in loader:
                 batch = batch.to(self.device)
-                targets = batch.y
                 logits = model(batch)
+                logit_list.extend(logits.detach().cpu().tolist())
+                if not return_statistics:
+                    continue
+                targets = batch.y
                 loss = self.criterion(logits, targets)
                 total_loss += loss.item() * batch.num_graphs
                 total += batch.num_graphs
-                # Record progress
-                self.tracker.update(logits.detach().cpu(), targets.detach().cpu())
-        return total_loss / total  # mean loss
+        if not return_statistics:
+            return logit_list, None
+        return logit_list, total_loss / total  # mean loss
 
     def train(self, model, trainingset, val_set=None):
-        model.task = trainingset.task
-        model.tox_map = trainingset.tox_map
+        model.task, model.tox_map = trainingset.task, trainingset.tox_map
+        trainingset.set_target(model.tox_map)
         self.optim = torch.optim.AdamW(model.parameters(), lr=PARAMS['lr'])
         if PARAMS['early_stop']:
             max_epochs = max(1, PARAMS['max_steps'] * PARAMS['train_batch_size'] // len(trainingset))  # DEBUG (does not reach max_steps)
@@ -85,19 +88,29 @@ class Trainer:
                     break
 
     def eval(self, model, testset, flag):
+        if not testset.blind:
+            testset.set_target(model.tox_map)
         loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[self.device.type])
-        loss = self._eval(model, loader)
-        metric = self.tracker.metric()
-        logger.info(f"> {flag}: Loss {loss:.3f}  Metric {metric:.3f}")
-        testset.logits = self.tracker.logits()  # DEBUG
-        return metric
+        logits, loss = self._eval(model, loader, return_statistics=(not testset.blind))
+        testset.logits = logits  # Store predictions
+        if not testset.blind:
+            # Record progress (loader is unshuffled: logits and graphs share their order)
+            targets = [g.y.item() for g in testset.graphs]
+            self.tracker.init()
+            self.tracker.update(logits, targets)
+            metric = self.tracker.metric()
+            logger.info(f"> {flag}: Loss {loss:.3f}  Metric {metric:.3f}")
+            return metric
+        else:
+            logger.info(f"> {flag}: Done (blind test).")
     
     def calibrate(self, model, trainingset):
         from explainer import _to_undirected
         model.track_attention()
         loader = trainingset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[self.device.type])
-        loss = self._eval(model, loader)
-        logit_tensor = torch.tensor(self.tracker.logits())  # It gets logits from tracker (not very clean)
+        logits, loss = self._eval(model, loader)
+        self.tracker.init()
+        self.tracker.update(logits, [g.y.item() for g in trainingset.graphs])
         # _attention_store is aligned with the dataset because the calibration loader does not shuffle.
         assert len(trainingset.graphs) == len(model._attention_store)
         attn_factors = []
@@ -107,6 +120,7 @@ class Trainer:
             attn_factors.append(undirected.max() * undirected.numel())
         attn_factors = torch.stack(attn_factors)
         model.track_attention(enable=False)
+        logit_tensor = torch.tensor(logits)
         model.calibration_data = {
             "attn_factor_mean": attn_factors.mean().item(),
             "attn_factor_std": attn_factors.std().item(),
