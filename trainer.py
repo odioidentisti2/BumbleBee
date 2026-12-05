@@ -87,12 +87,15 @@ class Trainer:
                     break
 
     def eval(self, model, testset, flag):
-        if not testset.blind:
+        if testset.task is None:  # blind testset
+            return_stats = False
+        else:
+            return_stats = True
             testset.set_target(model.tox_map)
         loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
-        logits, loss = self._eval(model, loader, return_statistics=(not testset.blind))
+        logits, loss = self._eval(model, loader, return_statistics=return_stats)
         testset.logits = logits  # Store predictions
-        if not testset.blind:
+        if return_stats:
             # Record progress (loader is unshuffled: logits and graphs share their order)
             targets = [g.y.item() for g in testset.graphs]
             self.tracker.init()

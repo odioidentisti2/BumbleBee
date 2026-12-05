@@ -117,7 +117,7 @@ class MoleculeRecord:
     id: str | None = None
 
 
-class Dataset(PyGDataset):
+class _Dataset(PyGDataset):
     def __init__(self, records: list[MoleculeRecord]):
         super().__init__()
         self.generator = reproducibility.torch_generator()
@@ -128,7 +128,7 @@ class Dataset(PyGDataset):
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.warning(f"Invalid SMILES: {r.smiles}")
+                logger.warning(f"[invalid SMILES] Discarded: {r.smiles}")
                 continue
 
             g.smiles, g.label, g.id = r.smiles, r.label, r.id
@@ -162,15 +162,14 @@ class Dataset(PyGDataset):
                           drop_last= is_train and len(self) > batch_size,
                           generator=self.generator)
 
-class InjectedDataset(Dataset):
+class _InjectedDataset(_Dataset):
     injection_probability = 0.001
 
-    def __init__(self, graphs, injected_value):
-        super().__init__(graphs)
+    def __init__(self, records: list[MoleculeRecord]):
+        super().__init__(records)
         self.inject = False
+        self.injected_value = None  # to be set by subclasses
         self.inject_generator = reproducibility.torch_generator()
-        self.injected_value = injected_value
-        logger.debug(f" Injected value = {self.injected_value:.2f}")
         
     def get(self, idx):
         data = super().get(idx)
@@ -188,21 +187,23 @@ class InjectedDataset(Dataset):
         self.inject_generator = reproducibility.torch_generator()
         return super().get_loader(batch_size, is_train)
 
-class Trainingset(InjectedDataset):
-    def __init__(self, records, task, tox_map=None):
-        if task == 'binary_classification':
-            neutral = 0
-        else:
-            neutral = sum(float(r.label) for r in records) / len(records)            
-        super().__init__(records, injected_value=neutral)
+class Trainingset(_InjectedDataset):
+    def __init__(self, records: list[MoleculeRecord], task, tox_map=None):
+        super().__init__(records)
         self.task = task
-        self.tox_map = tox_map  # for binary_classification
+        self.tox_map = tox_map
+        if task == 'binary_classification':
+            self.injected_value = 0
+        else:
+            self.injected_value = sum(float(g.label) for g in self.graphs) / len(self.graphs)
+        logger.debug(f" Injected value = {self.injected_value:.2f}")
 
-class Testset(Dataset):
-    def __init__(self, graphs):
-        super().__init__(graphs)
+class Testset(_Dataset):
+    def __init__(self, records, task=None):
+        super().__init__(records)
         self.logits = None  # Store predictions
-        self.blind = getattr(self.graphs[0], 'label', None) is None  # True if no target values
+        self.task = task
+        # self.blind = getattr(self.graphs[0], 'label', None) is None  # True if no target values
 
 
 

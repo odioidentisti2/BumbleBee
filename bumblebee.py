@@ -59,7 +59,7 @@ def load(model_name: str) -> MAG:
     model = MAG(DEVICE)
     model.load_state_dict(ckpt['state_dict'])
     model.task = ckpt['task']
-    model.tox_map = ckpt.get('tox_map')  # .get: older checkpoints have no key
+    model.tox_map = ckpt.get('tox_map')
     model.calibration_data = ckpt['calibration']
     logger.info(f"\nLoaded model {model_name} with task: {model.task}")
     return model
@@ -98,19 +98,25 @@ def load_dataset(dataset_info: dict, csv_headers: dict, kind: DatasetKind):
     logger.info("\nLoading...")
     records = read_csv(dataset_info['path'], csv_headers)
     
-    if kind is DatasetKind.TRAINING:
-
-        if dataset_info['task'] == 'binary_classification':
-            classes = set(r.label for r in records)
-            if len(classes) > 2:
-                raise ValueError(f"Multiclass not supported, got {len(classes)} classes: {classes}")
-        
+    if kind is DatasetKind.TRAINING:        
         dataset = Trainingset(records, dataset_info['task'], dataset_info.get('tox_map' ))
     else:
-        dataset = Testset(records)
+        dataset = Testset(records, dataset_info['task'])
     
     logger.info(f" Loaded {len(dataset)} structures")
     return dataset
+
+
+def compatibility_check(trainingset_or_model: Trainingset | MAG, testset: Testset):
+    if testset.task is None:  # blind testset
+        return True
+    if trainingset_or_model.task != testset.task:
+        return False
+    if trainingset_or_model.task != 'binary_classification':
+        return True
+    else:
+        tox_map = trainingset_or_model.tox_map
+        return all(g.label in tox_map for g in testset.graphs)
 
     
 def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MAG:    
@@ -120,6 +126,10 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
     ### DEBUG
     logger.debug(parameter_summary())
+
+    ### Sanity check
+    if validation_set and not compatibility_check(trainingset, validation_set):
+        raise ValueError("Training and validation sets are incompatible")
 
     ### Train
     logger.info("\nTraining...")
@@ -139,9 +149,11 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
     return model
 
 
-def test(testset: Testset, model: MAG) -> None:
-    if model.task != testset.task:
-        raise ValueError(f"Model ({model.task}) and testset ({testset.task}) are incompatible")
+def test(testset: Testset, model: MAG) -> None:   
+    ### Sanity check
+    if not compatibility_check(model, testset):
+        raise ValueError("Model and testset are incompatible")
+
     logger.info("\nTesting...")
     trainer = Trainer(model.task, model.tox_map)
     trainer.eval(model, testset, flag="Test")
