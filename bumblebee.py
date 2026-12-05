@@ -103,7 +103,7 @@ def load_dataset(dataset_info: dict, csv_headers: dict, kind: DatasetKind):
         if dataset_info['task'] == 'binary_classification':
             classes = set(r.label for r in records)
             if len(classes) > 2:
-                raise ValueError(f"Multiclass not supported, got {len(classes)} classes: {classes}")  # HANDLE IT!
+                raise ValueError(f"Multiclass not supported, got {len(classes)} classes: {classes}")
         
         dataset = Trainingset(records, dataset_info['task'], dataset_info.get('tox_map' ))
     else:
@@ -140,6 +140,8 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
 
 
 def test(testset: Testset, model: MAG) -> None:
+    if model.task != testset.task:
+        raise ValueError(f"Model ({model.task}) and testset ({testset.task}) are incompatible")
     logger.info("\nTesting...")
     trainer = Trainer(model.task, model.tox_map)
     trainer.eval(model, testset, flag="Test")

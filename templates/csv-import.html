@@ -1,0 +1,54 @@
+<div class="csv-import" role="dialog" aria-modal="true">
+  <div class="csv-import-header">
+    <div class="csv-import-title">CSV Preview</div>
+    <div class="csv-import-role">Training set</div>
+  </div>
+  <div class="csv-import-body">
+    <div class="csv-import-tabs-row">
+      <div class="csv-import-tabs" role="tablist">
+        <button type="button" class="csv-import-tab is-active" data-tab="smiles" role="tab" aria-selected="true">
+          <span class="csv-import-tab-name">SMILES<span class="csv-import-tab-optional">(optional)</span></span>
+          <span class="csv-import-tab-value"></span>
+        </button>
+        <button type="button" class="csv-import-tab" data-tab="target" role="tab" aria-selected="false">
+          <span class="csv-import-tab-name">TARGET<span class="csv-import-tab-optional">(optional)</span></span>
+          <span class="csv-import-tab-value"></span>
+        </button>
+        <button type="button" class="csv-import-tab" data-tab="id" role="tab" aria-selected="false">
+          <span class="csv-import-tab-name">ID<span class="csv-import-tab-optional">(optional)</span></span>
+          <span class="csv-import-tab-value"></span>
+        </button>
+      </div>
+      <div class="csv-import-hint-wrap">
+        <div class="csv-import-hint">>&nbsp; Click a column header</div>
+      </div>
+    </div>
+    <div class="csv-import-table-wrap">
+      <table class="csv-import-table">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="csv-import-task is-hidden">
+      <div class="csv-import-task-line">Prediction task: <span class="csv-import-task-value"></span></div>
+      <div class="csv-import-map">
+        <div class="csv-import-map-bar">
+          <span class="csv-import-map-label" data-map="zero"></span>
+          <span class="csv-import-map-bit" data-map-bit="zero">-1</span>
+          <span class="csv-import-map-gradient"></span>
+          <span class="csv-import-map-bit" data-map-bit="one">+1</span>
+          <span class="csv-import-map-label" data-map="one"></span>
+        </div>
+        <div class="csv-import-map-switch-row">
+          <label class="csv-import-map-switch">
+            <input type="checkbox" class="csv-import-map-toggle" disabled>
+            <span class="csv-import-map-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="csv-import-actions">
+    <button type="button" class="csv-import-ok" disabled>OK</button>
+  </div>
+</div>
