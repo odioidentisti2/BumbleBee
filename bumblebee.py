@@ -98,11 +98,14 @@ def load_dataset(dataset_info: dict, csv_headers: dict, kind: DatasetKind):
     logger.info("\nLoading...")
     records = read_csv(dataset_info['path'], csv_headers)
     
+    if not records:
+        raise ValueError("No data loaded. Check input file.")
+
     if kind is DatasetKind.TRAINING:        
         dataset = Trainingset(records, dataset_info['task'], dataset_info.get('tox_map' ))
     else:
-        dataset = Testset(records, dataset_info['task'])
-    
+        dataset = Testset(records, dataset_info['task'], dataset_info.get('tox_map' ))
+        
     logger.info(f" Loaded {len(dataset)} structures")
     return dataset
 
@@ -202,7 +205,8 @@ def _main_loop(train_info, test_info, csv_headers, model_name=None):
     else:  # Load saved model
         model = load(model_name)
 
-    ### Test 
+    ### Test
+    test_info['tox_map'] = model.tox_map  # otherwise I must set graph targets upon train/eval and not upon construction
     testset = load_dataset(test_info, csv_headers, kind=DatasetKind.TEST)
     test(testset, model)
 

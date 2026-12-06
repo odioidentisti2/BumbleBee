@@ -56,7 +56,7 @@ class Trainer:
 
     def train(self, model, trainingset, val_set=None):
         model.task, model.tox_map = trainingset.task, trainingset.tox_map
-        trainingset.set_target(model.tox_map)
+        # trainingset.set_target(model.tox_map)
         self.optim = torch.optim.AdamW(model.parameters(), lr=PARAMS['lr'])
         if PARAMS['early_stop']:
             max_epochs = max(1, PARAMS['max_steps'] * PARAMS['train_batch_size'] // len(trainingset))  # DEBUG (does not reach max_steps)
@@ -91,7 +91,7 @@ class Trainer:
             return_stats = False
         else:
             return_stats = True
-            testset.set_target(model.tox_map)
+            # testset.set_target(model.tox_map)
         loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
         logits, loss = self._eval(model, loader, return_statistics=return_stats)
         testset.logits = logits  # Store predictions

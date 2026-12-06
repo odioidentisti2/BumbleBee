@@ -37,7 +37,8 @@ class Explainer(ABC):
     def summary(self, graph, weights, prediction):
         """Log the explanation of one molecule."""
         logger.debug(f"{self.name.upper()} EXPLANATION", highlight=True)
-        logger.debug(f"{graph.y.item():.2f} {graph.smiles}")
+        target = f"{graph.y.item():.2f}" if hasattr(graph, "y") else ''
+        logger.debug(f"{target} {graph.smiles}")
         logger.debug(f"PREDICTION: {prediction:.2f}")
         self._summary(weights)
 

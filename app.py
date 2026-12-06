@@ -172,7 +172,7 @@ def run_testing(body: dict):
     dataset_info = body["dataset_info"]
     csv_headers = body["csv_headers"]
     dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
-    dataset_info["task"] = session.model.task
+    # dataset_info["task"] = session.model.task
     dataset_info["tox_map"] = session.model.tox_map
 
     testset = bumblebee.load_dataset(

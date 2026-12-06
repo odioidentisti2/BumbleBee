@@ -16,8 +16,8 @@ muta_test = {
     'task': 'binary_classification',
     'file_name': 'MUTA_test.csv',
     'path': 'DATASETS/MUTA_test.csv',
-    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
 }
+
 
 logp_headers = {
     'smiles': 'SMILES',
