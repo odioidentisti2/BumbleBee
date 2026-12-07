@@ -1,11 +1,11 @@
-from random import sample
-
 import torch
 from torch_geometric.data import Data, Dataset as PyGDataset
 from torch_geometric.loader import  DataLoader
 from rdkit import Chem
 from rdkit.Chem.SaltRemover import SaltRemover
 import reproducibility
+
+import math
 
 from dataclasses import dataclass
 
@@ -118,37 +118,52 @@ class MoleculeRecord:
 
 
 class _Dataset(PyGDataset):
-    def __init__(self, records: list[MoleculeRecord], task, tox_map):
+    def __init__(self, records: list[MoleculeRecord], is_blind=False):
         super().__init__()
-        self.task = task
-        self.tox_map = tox_map
         self.generator = reproducibility.torch_generator()
         self.graphs = []
+        self.is_blind = is_blind
+        self.is_numerical = None
+        self.is_binary = None
+        self.label_set = set()
+        
+        nan_found = False
         for r in records:
             g = smiles2graph(r.smiles)
 
-            # Sanity check
+            # Sanity check: structure
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
                 logger.warning(f"[invalid SMILES] Discarded: {r.smiles}")
                 continue
 
-            # Prediction target
-            if self.task:
-                if task == 'binary_classification':
-                    number = tox_map[r.label]
-                    g.target_label = f"{number:+}"  # signed numerical target label
-                else:  # regression
-                    number = float(r.label)
-                    g.target_label = r.label  # regression: as is
-                g.y = torch.tensor(number, dtype=torch.float)
-
             g.smiles, g.label, g.id = r.smiles, r.label, r.id
             self.graphs.append(g)
 
+            # Labels
+            if not self.is_blind:
+                self.label_set.add(r.label)
+                if not nan_found:
+                    try:
+                        nan_found = not math.isfinite(float(r.label))
+                    except(TypeError, ValueError):
+                        nan_found = True
+        self.is_numerical = not nan_found    
+        self.is_binary = (len(self.label_set) == 2)
+
         if not self.graphs:
             raise ValueError("No valid structures. Check input file.")
+                
+    def set_target(self, binary_map=None):
+        for g in self.graphs:
+            if binary_map:
+                number = binary_map[g.label]
+                g.target_label = f"{number:+}"  # binary: signed numerical target label
+            else:
+                number = float(g.label)
+                g.target_label = g.label  # regression: as is
+            g.y = torch.tensor(number, dtype=torch.float)
 
     def len(self):
         return len(self.graphs)
@@ -168,12 +183,16 @@ class _Dataset(PyGDataset):
 class _InjectedDataset(_Dataset):
     injection_probability = 0.001
 
-    def __init__(self, records, task, tox_map):
-        super().__init__(records, task, tox_map)
+    def __init__(self, records):
+        super().__init__(records)
         self.inject = False
         self.inject_generator = reproducibility.torch_generator()
-        if task == 'binary_classification':
-            targets = tox_map.values()
+        self.injected_value = None
+
+    def set_target(self, binary_map=None):
+        super().set_target(binary_map)
+        if binary_map:
+            targets = binary_map.values()
         else:
             targets = [g.y.item() for g in self.graphs]
         self.injected_value = sum(targets) / len(targets)  # neutral value
@@ -195,18 +214,18 @@ class _InjectedDataset(_Dataset):
         return super().get_loader(batch_size, is_train)
 
 class Trainingset(_InjectedDataset):
-    def __init__(self, records: list[MoleculeRecord], task, tox_map=None):
-        if task == 'binary_classification' and tox_map is None:
-            raise ValueError("binary_classification requires tox_map")  
-        super().__init__(records, task, tox_map)
+    def __init__(self, records: list[MoleculeRecord]):  
+        super().__init__(records)
 
 class Testset(_Dataset):
-    def __init__(self, records: list[MoleculeRecord], task=None, tox_map=None):
-        if task == 'binary_classification' and tox_map is None:
-            raise ValueError("binary_classification requires tox_map")
-        super().__init__(records, task, tox_map)
-        self.logits = None  # Store predictions
-        # self.blind = getattr(self.graphs[0], 'label', None) is None  # True if no target values
+    def __init__(self, records: list[MoleculeRecord]):
+        super().__init__(records, is_blind=all(r.label is None for r in records))
+        self.logits = None  # To store predictions
+
+
+
+
+
 
 
 

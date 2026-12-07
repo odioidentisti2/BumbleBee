@@ -146,18 +146,14 @@
     state.mapSwapped = false;
   }
 
+  // Only the training set carries a map: the server derives binary vs regression
+  // from the labels, so a map sent for regression would be applied to numeric labels.
   function binaryMap(state) {
-    if (state.role !== "train") {
+    if (state.role !== "train" || state.task !== "binary_classification" || !state.binaryClasses) {
       return null;
     }
-    if (state.task === "binary_classification" && state.binaryClasses) {
-      const [a, b] = state.binaryClasses;
-      return { [state.mapSwapped ? b : a]: -1, [state.mapSwapped ? a : b]: 1 };
-    }
-    if (state.task === "regression") {
-      return state.mapSwapped ? { "-": 1, "+": -1 } : { "-": -1, "+": 1 };
-    }
-    return null;
+    const [a, b] = state.binaryClasses;
+    return { [state.mapSwapped ? b : a]: -1, [state.mapSwapped ? a : b]: 1 };
   }
 
   // ---------- State helpers ----------
@@ -335,9 +331,8 @@
       new CustomEvent("dataset:selected", {
         detail: {
           dataset_info: {
-            task: state.task,
             file_name: state.file ? state.file.name : null,
-            tox_map: binaryMap(state),
+            binary_map: binaryMap(state),
           },
           csv_headers,
         },

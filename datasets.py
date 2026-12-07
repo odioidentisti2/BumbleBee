@@ -1,3 +1,8 @@
+# Mutagenicity
+
+muta_train = 'MUTA_train.csv'
+muta_test = 'MUTA_test.csv'
+muta_map = {'Mutagenic': 1, 'NON-Mutagenic': -1}
 muta_headers = {
     'smiles': 'SMILES',
     'target': 'Experimental_value',
@@ -5,38 +10,47 @@ muta_headers = {
     # 'split': 'Status',
 }
 
-muta_train = {
-    'task': 'binary_classification',
-    'file_name': 'MUTA_train.csv',
-    'path': 'DATASETS/MUTA_train.csv',
-    'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
-}
 
-muta_test = {
-    'task': 'binary_classification',
-    'file_name': 'MUTA_test.csv',
-    'path': 'DATASETS/MUTA_test.csv',
-}
+# LogP
 
-
+logp_train = 'LOGP_train.csv'
+logp_test = 'LOGP_test.csv'
 logp_headers = {
     'smiles': 'SMILES',
     'target': 'Experimental value',
     # 'split': 'Status',
 }
 
-logp_train = {
-    'task': 'regression',
-    'file_name': 'LOGP_train.csv',
-    'path': 'DATASETS/LOGP_train.csv'
-}
 
-logp_test = {
-    'task': 'regression',
-    'file_name': 'LOGP_test.csv',
-    'path': 'DATASETS/LOGP_test.csv'
-}
 
+# muta_train = {
+#     'task': 'binary_classification',
+#     'file_name': 'MUTA_train.csv',
+#     'path': 'DATASETS/MUTA_train.csv',
+#     'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
+# }
+
+# muta_test = {
+#     'task': 'binary_classification',
+#     'file_name': 'MUTA_test.csv',
+#     'path': 'DATASETS/MUTA_test.csv',
+# }
+
+
+# logp_train = {
+#     'task': 'regression',
+#     'file_name': 'LOGP_train.csv',
+#     'path': 'DATASETS/LOGP_train.csv'
+# }
+
+# logp_test = {
+#     'task': 'regression',
+#     'file_name': 'LOGP_test.csv',
+#     'path': 'DATASETS/LOGP_test.csv'
+# }
+
+
+# SPLIT
 
 # muta = {
 #     'task': 'binary_classification',

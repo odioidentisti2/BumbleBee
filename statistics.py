@@ -60,9 +60,9 @@ class AccuracyTracker(MetricTracker):
 
     values = {}
 
-    def __init__(self, tox_map):
+    def __init__(self, binary_map):
         super().__init__()
-        self.target_to_label = {v: k for k, v in tox_map.items()}  # value → class name
+        self.target_to_label = {v: k for k, v in binary_map.items()}  # value → class name
         # self.values['labels'] = []  # DEBUG
         # self.values['predictions'] = []  # DEBUG
 

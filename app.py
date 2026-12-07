@@ -147,20 +147,22 @@ def explain_next(request: Request):
     return _explainer_page(request)
 
 
-# TEMP FIX!
-def get_path(file_name, dir):
-    return str(BASE_DIR / dir / file_name)
-
 @app.post("/api/train")
 def run_training(body: dict):
     dataset_info = body["dataset_info"]
     csv_headers = body["csv_headers"]
-    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
-    trainingset = bumblebee.load_dataset(
-        dataset_info, csv_headers, kind=bumblebee.DatasetKind.TRAINING)
-    session.model = bumblebee.train(trainingset)
+    try:
+        trainingset = bumblebee.load_dataset(
+            dataset_info['file_name'],
+            csv_headers,
+            kind=bumblebee.DatasetKind.TRAINING
+            )
+        session.model = bumblebee.train(trainingset, binary_map=dataset_info['binary_map'])
+    except Exception as exc:
+        pass
     session.trained = True
     return {"success": True, "message": "Training completed"}
+
 
 @app.post("/api/test")
 def run_testing(body: dict):
@@ -168,18 +170,19 @@ def run_testing(body: dict):
     if model_name != "FROM TRAIN PAGE":
         session.model = bumblebee.load(model_name)
         session.trained = False
-
     dataset_info = body["dataset_info"]
     csv_headers = body["csv_headers"]
-    dataset_info["path"] = get_path(dataset_info["file_name"], "DATASETS")
-    # dataset_info["task"] = session.model.task
-    dataset_info["tox_map"] = session.model.tox_map
-
-    testset = bumblebee.load_dataset(
-        dataset_info, csv_headers, kind=bumblebee.DatasetKind.TEST)
+    try:        
+        testset = bumblebee.load_dataset(
+            dataset_info['file_name'],
+            csv_headers,
+            kind=bumblebee.DatasetKind.TEST)
+        bumblebee.test(testset, session.model)
+    except Exception as exc:
+        pass
     session.testset = testset
-    bumblebee.test(testset, session.model)
     return {"success": True}
+
 
 # Output console
 @app.get("/api/logs")

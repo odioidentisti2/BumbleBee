@@ -1,5 +1,5 @@
-import base64
 import torch
+import base64
 import io
 
 from csv_utils import read_csv
@@ -8,18 +8,22 @@ from trainer import Trainer
 from model import MAG
 from explainer_att import AttentionExplainer
 from explainer_ig import IGExplainer
-
-from enum import StrEnum
-
-# CV
-from preprocessing import cv_subsets
-import statistics
-
-from pprint import pformat
-import datasets
-from parameters import parameter_summary, MODEL_BASE_DIR
 import reproducibility
 
+# Utilities
+from pathlib import Path
+from enum import StrEnum
+from pprint import pformat
+
+# # CV
+# from preprocessing import cv_subsets
+# import statistics
+
+# CLI
+import datasets
+from parameters import parameter_summary
+
+# Log
 from logging_config import getLogger
 logger = getLogger(__name__)
 
@@ -33,9 +37,20 @@ def init_device() -> str:
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     return str(DEVICE)
 
-def configure_reproducibility(use_deterministic: bool = True):
+def get_path(file_name):
+    file_name = Path(file_name)
+    ext = file_name.suffix
+    if ext == '.csv':
+        base_dir = Path('DATASETS')
+    elif ext == '.pt':
+        base_dir = Path('MODELS')
+    else:
+        raise ValueError
+    return base_dir / file_name
+
+def configure_reproducibility(use_deterministic_algorithms: bool = True):
     reproducibility.set_torch_seed()
-    if use_deterministic:
+    if use_deterministic_algorithms:
         # (MSELoss => regression is deterministic enough ?)
         reproducibility.use_deterministic_algorithms(DEVICE)
         logger.debug("\n(DETERMINISTIC algorithms)")
@@ -43,25 +58,25 @@ def configure_reproducibility(use_deterministic: bool = True):
 
 def save(model: MAG, model_name: str,) -> None:
     ckpt = {
-        'task': model.task,
-        'tox_map': model.tox_map,
+        'is_binary': model.is_binary,
+        'binary_map': model.binary_map,
         'state_dict': model.state_dict(),
         'calibration': getattr(model, 'calibration_data', None),
     }
-    path = f"{MODEL_BASE_DIR}/{model_name}"
+    path = get_path(model_name)
     torch.save(ckpt, path)
     logger.info(f"\nModel saved to: {path}")
 
 
 def load(model_name: str) -> MAG:
-    path = f"{MODEL_BASE_DIR}/{model_name}"
-    ckpt = torch.load(path, map_location=DEVICE)
+    ckpt = torch.load(get_path(model_name), map_location=DEVICE)
     model = MAG(DEVICE)
     model.load_state_dict(ckpt['state_dict'])
-    model.task = ckpt['task']
-    model.tox_map = ckpt.get('tox_map')
+    model.is_binary = ckpt['is_binary']
+    model.binary_map = ckpt.get('binary_map')
     model.calibration_data = ckpt['calibration']
-    logger.info(f"\nLoaded model {model_name} with task: {model.task}")
+    task = 'binary classification' if model.is_binary else 'regression'
+    logger.info(f"\nLoaded {task} model: {model_name}")
     return model
 
 
@@ -93,52 +108,58 @@ class DatasetKind(StrEnum):
     VALIDATION = "Validation"
 
 
-def load_dataset(dataset_info: dict, csv_headers: dict, kind: DatasetKind):
-    logger.info(f"{kind} set: {dataset_info['file_name']}")
+def load_dataset(file_name: str, csv_headers: dict, kind: DatasetKind):
+    logger.info(f"{kind} set: {file_name}")
     logger.info("\nLoading...")
-    records = read_csv(dataset_info['path'], csv_headers)
+    records, skipped = read_csv(get_path(file_name), csv_headers)
     
     if not records:
         raise ValueError("No data loaded. Check input file.")
+    if skipped:
+        logger.info(f" {skipped} rows have been discarded (blank cells)")
 
-    if kind is DatasetKind.TRAINING:        
-        dataset = Trainingset(records, dataset_info['task'], dataset_info.get('tox_map' ))
+    if kind is DatasetKind.TRAINING:
+        dataset = Trainingset(records)
+        if not dataset.is_binary and not dataset.is_numerical:
+            raise ValueError(f"Target is neither binary nor numeric-only.")  # or runtime error?
+            # Model can drop the attribute "is_numerical"
     else:
-        dataset = Testset(records, dataset_info['task'], dataset_info.get('tox_map' ))
+        dataset = Testset(records)
         
     logger.info(f" Loaded {len(dataset)} structures")
     return dataset
 
 
-def compatibility_check(trainingset_or_model: Trainingset | MAG, testset: Testset):
-    if testset.task is None:  # blind testset
-        return True
-    if trainingset_or_model.task != testset.task:
-        return False
-    if trainingset_or_model.task != 'binary_classification':
-        return True
-    else:
-        tox_map = trainingset_or_model.tox_map
-        return all(g.label in tox_map for g in testset.graphs)
+def compatibility_check(train_or_model: Trainingset | MAG, test: Testset):
+    if test.is_blind: return True
+    if not train_or_model.is_binary: return test.is_numerical
+    if train_or_model.is_binary:
+        if isinstance(train_or_model, Trainingset):
+            known_labels = train_or_model.label_set
+        else:
+            known_labels = set(train_or_model.binary_map)
+        return test.label_set <= known_labels
+    return False
 
     
-def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MAG:    
+def train(trainingset: Trainingset, val_set: Testset | None = None, binary_map: dict = None) -> MAG:    
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
-    configure_reproducibility(use_deterministic=(trainingset.task == 'binary_classification'))
+    use_deterministic_algorithms = (trainingset.is_binary)
+    configure_reproducibility(use_deterministic_algorithms)
 
     ### DEBUG
     logger.debug(parameter_summary())
 
     ### Sanity check
-    if validation_set and not compatibility_check(trainingset, validation_set):
+    if val_set and not compatibility_check(trainingset, val_set):
         raise ValueError("Training and validation sets are incompatible")
 
     ### Train
     logger.info("\nTraining...")
-    trainer = Trainer(trainingset.task, trainingset.tox_map)
+    trainer = Trainer(trainingset.is_binary, binary_map)
     model = MAG(DEVICE)
-    trainer.train(model, trainingset, val_set=validation_set)
+    trainer.train(model, trainingset, val_set=val_set)
 
     ### Calibration (for Explainer)
     logger.info("\nCalibrating...")
@@ -147,7 +168,7 @@ def train(trainingset: Trainingset, validation_set: Testset | None = None) -> MA
     logger.info("\nTraining completed.")
 
     # DEBUG
-    # save(model, trainingset.task + "_model_RAND15.pt")
+    # save(model, "model.pt")
 
     return model
 
@@ -158,7 +179,7 @@ def test(testset: Testset, model: MAG) -> None:
         raise ValueError("Model and testset are incompatible")
 
     logger.info("\nTesting...")
-    trainer = Trainer(model.task, model.tox_map)
+    trainer = Trainer(model.is_binary, model.binary_map)
     trainer.eval(model, testset, flag="Test")
 
 
@@ -179,19 +200,19 @@ def GUI_explain(model: MAG, testset: Testset):
         yield payload
 
 
-def _main_loop(train_info, test_info, csv_headers, model_name=None):
+def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=None):
     
     if not model_name:  # Train model
 
         ### Training set
-        trainingset = load_dataset(train_info, csv_headers, kind=DatasetKind.TRAINING)
+        trainingset = load_dataset(train_name, csv_headers, kind=DatasetKind.TRAINING)
 
         ### Load validation set (optional)
         # validation_set = None
         # validation_set = load_dataset(test_info, csv_headers, kind=DatasetKind.VALIDATION)
 
         ### Train model
-        model = train(trainingset, validation_set=None)
+        model = train(trainingset, val_set=None, binary_map=binary_map)
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")
@@ -206,8 +227,7 @@ def _main_loop(train_info, test_info, csv_headers, model_name=None):
         model = load(model_name)
 
     ### Test
-    test_info['tox_map'] = model.tox_map  # otherwise I must set graph targets upon train/eval and not upon construction
-    testset = load_dataset(test_info, csv_headers, kind=DatasetKind.TEST)
+    testset = load_dataset(test_name, csv_headers, kind=DatasetKind.TEST)
     test(testset, model)
 
     ### Explain
@@ -259,10 +279,15 @@ if __name__ == "__main__":
     device = init_device()
     logger.info(f"DEVICE: {device}")
 
+    # logp
     csv_headers = datasets.logp_headers
-    trainingset_info, testset_info = datasets.logp_train, datasets.logp_test
+    train_name, test_name = datasets.logp_train, datasets.logp_test
+    binary_map = None  # regression
+
+    # muta
     # csv_headers = datasets.muta_headers
-    # trainingset_info, testset_info = datasets.muta_train, datasets.muta_test
+    # train_name, test_name = datasets.muta_train, datasets.muta_test
+    # binary_map = datasets.muta_map
 
     model_name = None
     model_name = 'T4_LOGp_100e.pt'
@@ -272,7 +297,7 @@ if __name__ == "__main__":
 
     start_time = time.time()
     # crossvalidation(trainingset_info, DEVICE)
-    _main_loop(trainingset_info, testset_info, csv_headers, model_name)
+    _main_loop(train_name, test_name, csv_headers, binary_map, model_name)
     logger.info(f"\nTOTAL TIME: {time.time() - start_time:.0f}s")
 
 

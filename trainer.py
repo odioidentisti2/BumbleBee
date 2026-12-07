@@ -10,12 +10,13 @@ logger = getLogger(__name__)  # INFO
 
 class Trainer:
 
-    def __init__(self, task, tox_map=None):
-        self.task = task
+    def __init__(self, is_binary, binary_map=None):
         self.optim = None
-        if self.task == 'binary_classification':
+        self.binary_map = binary_map
+        if is_binary:
+            assert binary_map is not None
             self.criterion = BinaryHingeLoss()
-            self.tracker = AccuracyTracker(tox_map)
+            self.tracker = AccuracyTracker(self.binary_map)
         else:  # regression
             self.criterion = torch.nn.MSELoss()  # Mean Squared Error
             self.tracker =  R2Tracker()
@@ -55,8 +56,6 @@ class Trainer:
         return logit_list, total_loss / total  # mean loss
 
     def train(self, model, trainingset, val_set=None):
-        model.task, model.tox_map = trainingset.task, trainingset.tox_map
-        # trainingset.set_target(model.tox_map)
         self.optim = torch.optim.AdamW(model.parameters(), lr=PARAMS['lr'])
         if PARAMS['early_stop']:
             max_epochs = max(1, PARAMS['max_steps'] * PARAMS['train_batch_size'] // len(trainingset))  # DEBUG (does not reach max_steps)
@@ -72,6 +71,7 @@ class Trainer:
                 stopper = EarlyStop()
 
         # Training loop
+        trainingset.set_target(self.binary_map)
         loader = trainingset.get_loader(batch_size=PARAMS['train_batch_size'], is_train=True)
         start_time = time.time()
         for epoch in range(1, max_epochs + 1):
@@ -85,19 +85,22 @@ class Trainer:
                     stopper.restore(model)
                     logger.info(f" EARLY STOP: best model epoch {stopper.best_epoch}")
                     break
+        
+        model.is_binary = trainingset.is_binary
+        model.binary_map = self.binary_map
 
     def eval(self, model, testset, flag):
-        if testset.task is None:  # blind testset
-            return_stats = False
+        if not testset.is_blind:
+            testset.set_target(self.binary_map)
+            return_statistics = True
         else:
-            return_stats = True
-            # testset.set_target(model.tox_map)
+            return_statistics = False
         loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
-        logits, loss = self._eval(model, loader, return_statistics=return_stats)
+        logits, loss = self._eval(model, loader, return_statistics)
         testset.logits = logits  # Store predictions
-        if return_stats:
-            # Record progress (loader is unshuffled: logits and graphs share their order)
-            targets = [g.y.item() for g in testset.graphs]
+        if return_statistics:
+            # Track progress
+            targets = [g.y.item() for g in testset.graphs]  # loader is unshuffled: logits and graphs same order
             self.tracker.init()
             self.tracker.update(logits, targets)
             # logger.info(f" Predictions: {self.tracker.stats[-1]['predictions']}")  # DEBUG

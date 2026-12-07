@@ -17,7 +17,6 @@ class MAG(torch.nn.Module):
     
     def __init__(self, device, node_dim=ATOM_DIM, edge_dim=BOND_DIM):
         super(MAG, self).__init__()
-        self.task = self.tox_map = None
         self.layer_types = PARAMS['layer_types']
         self.hidden_dim = PARAMS['hidden_dim']
         # Edge feature encoder (node-edge MLP)
