@@ -123,8 +123,10 @@ def load_dataset(file_name: str, csv_headers: dict,
 
 
 def compatibility_check(train_or_model: Trainingset | MAG, test: Testset):
+    # model drops is_numerical and label_set attributes!
     if test.is_blind: return True
-    if not train_or_model.is_binary: return test.is_numerical
+    if not train_or_model.is_binary:
+        return test.is_numerical
     if train_or_model.is_binary:
         if isinstance(train_or_model, Trainingset):
             known_labels = train_or_model.label_set
