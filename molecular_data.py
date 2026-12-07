@@ -216,6 +216,8 @@ class _InjectedDataset(_Dataset):
 class Trainingset(_InjectedDataset):
     def __init__(self, records: list[MoleculeRecord]):  
         super().__init__(records)
+        if not self.is_binary and not self.is_numerical:
+            raise ValueError(f"Target is neither binary nor numeric-only.")
 
 class Testset(_Dataset):
     def __init__(self, records: list[MoleculeRecord]):

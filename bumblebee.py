@@ -113,16 +113,13 @@ def load_dataset(file_name: str, csv_headers: dict, kind: DatasetKind):
     logger.info("\nLoading...")
     records, skipped = read_csv(get_path(file_name), csv_headers)
     
-    if not records:
-        raise ValueError("No data loaded. Check input file.")
     if skipped:
         logger.info(f" {skipped} rows have been discarded (blank cells)")
+    if not records:
+        raise ValueError("No data loaded. Check input file.")
 
     if kind is DatasetKind.TRAINING:
         dataset = Trainingset(records)
-        if not dataset.is_binary and not dataset.is_numerical:
-            raise ValueError(f"Target is neither binary nor numeric-only.")  # or runtime error?
-            # Model can drop the attribute "is_numerical"
     else:
         dataset = Testset(records)
         
