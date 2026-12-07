@@ -155,7 +155,7 @@ def run_training(body: dict):
         trainingset = bumblebee.load_dataset(
             dataset_info['file_name'],
             csv_headers,
-            kind=bumblebee.DatasetKind.TRAINING
+            kind="Training"
             )
         session.model = bumblebee.train(trainingset, binary_map=dataset_info['binary_map'])
     except Exception as exc:
@@ -176,7 +176,7 @@ def run_testing(body: dict):
         testset = bumblebee.load_dataset(
             dataset_info['file_name'],
             csv_headers,
-            kind=bumblebee.DatasetKind.TEST)
+            kind="Test")
         bumblebee.test(testset, session.model)
     except Exception as exc:
         pass

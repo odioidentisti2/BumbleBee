@@ -12,7 +12,7 @@ import reproducibility
 
 # Utilities
 from pathlib import Path
-from enum import StrEnum
+from typing import Literal
 from pprint import pformat
 
 # # CV
@@ -102,13 +102,8 @@ def load(model_name: str) -> MAG:
 #     logger.info(cv_tracker.summary())  # Print summary
 
 
-class DatasetKind(StrEnum):
-    TRAINING = "Training"
-    TEST = "Test"
-    VALIDATION = "Validation"
-
-
-def load_dataset(file_name: str, csv_headers: dict, kind: DatasetKind):
+def load_dataset(file_name: str, csv_headers: dict,
+                 kind: Literal["Training", "Test", "Validation"]):
     logger.info(f"{kind} set: {file_name}")
     logger.info("\nLoading...")
     records, skipped = read_csv(get_path(file_name), csv_headers)
@@ -118,7 +113,7 @@ def load_dataset(file_name: str, csv_headers: dict, kind: DatasetKind):
     if not records:
         raise ValueError("No data loaded. Check input file.")
 
-    if kind is DatasetKind.TRAINING:
+    if kind == "Training":
         dataset = Trainingset(records)
     else:
         dataset = Testset(records)
@@ -202,11 +197,11 @@ def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=N
     if not model_name:  # Train model
 
         ### Training set
-        trainingset = load_dataset(train_name, csv_headers, kind=DatasetKind.TRAINING)
+        trainingset = load_dataset(train_name, csv_headers, kind="Training")
 
         ### Load validation set (optional)
         # validation_set = None
-        # validation_set = load_dataset(test_info, csv_headers, kind=DatasetKind.VALIDATION)
+        # validation_set = load_dataset(test_info, csv_headers, kind="Validation")
 
         ### Train model
         model = train(trainingset, val_set=None, binary_map=binary_map)
@@ -224,7 +219,7 @@ def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=N
         model = load(model_name)
 
     ### Test
-    testset = load_dataset(test_name, csv_headers, kind=DatasetKind.TEST)
+    testset = load_dataset(test_name, csv_headers, kind="Test")
     test(testset, model)
 
     ### Explain
