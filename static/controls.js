@@ -1,5 +1,6 @@
 const runButton = document.getElementById("controlButton");
 const nextButton = document.querySelector(".nav-next");
+const fileInput = document.getElementById("control-input");
 const regions = document.querySelectorAll(".controls, .nav-bar");
 const setRunning = (running) => regions.forEach((el) => (el.inert = running));
 
@@ -34,6 +35,16 @@ document.addEventListener("model:selected", (event) => {
   model = event.detail;
   refreshControls();
   refreshConsole({ dataset: datasetInfo, model });
+});
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (!file || !file.name.toLowerCase().endsWith(".pt")) return;
+
+  fileInput.value = "";
+  document.dispatchEvent(new CustomEvent("model:selected", {
+    detail: { file_name: file.name },
+  }));
 });
 
 runButton.addEventListener("click", async () => {
