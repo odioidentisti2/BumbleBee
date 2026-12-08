@@ -72,10 +72,11 @@ runButton.addEventListener("click", async () => {
     }
 
     nextButton.disabled = false;
-    document.dispatchEvent(new CustomEvent("run:succeeded"));
+    // document.dispatchEvent(new CustomEvent("run:succeeded"));
   } catch (error) {
     console.error(error);
-    document.dispatchEvent(new CustomEvent("run:failed", { detail: { error } }));
+    showError(error.message);
+    // document.dispatchEvent(new CustomEvent("run:failed", { detail: { error } }));
   } finally {
     setRunning(false);
   }
