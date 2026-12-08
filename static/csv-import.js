@@ -432,7 +432,9 @@
       if (input) {
         input.addEventListener("change", () => {
           const file = input.files && input.files[0];
-          if (file && file.name.toLowerCase().endsWith(".csv")) openForFile(file);
+          if (!file || !file.name.toLowerCase().endsWith(".csv")) return;
+          input.value = "";
+          openForFile(file);
         });
       }
     }
