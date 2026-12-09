@@ -106,14 +106,14 @@ def load(model_name: str) -> MAG:
 def load_dataset(file_name: str, csv_headers: dict,
                  kind: Literal["Training", "Test", "Validation"]):
     logger.info(f"{kind} set: {file_name}")
-    logger.info("\nLoading...")
     records, skipped = read_csv(get_path(file_name), csv_headers)
     
     if skipped:
-        logger.info(f" {skipped} rows have been discarded (blank cells)")
+        logger.info(f"\nWARNING: {skipped} CSV rows have been discarded (blank cells)")
     if not records:
         raise ValueError("No data loaded. Check input file.")
 
+    logger.info("\nLoading...")
     if kind == "Training":
         dataset = Trainingset(records)
     else:
