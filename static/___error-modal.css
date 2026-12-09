@@ -17,3 +17,18 @@
   margin: 0; padding: 16px; overflow: auto; white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* .error-modal-actions {
+  display: flex; justify-content: flex-end; padding: 12px 16px;
+  border-top: 1px solid #e2e6ea;
+}
+.error-modal-ok {
+  background: var(--teal2);
+  border: 1px solid var(--line-gray);
+  color: var(--charcoal);
+  padding: 8px 22px;
+  border-radius: 9999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+} */
