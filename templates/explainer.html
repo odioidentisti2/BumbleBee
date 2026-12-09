@@ -13,17 +13,20 @@
 
   {% include "header.html" %}
 
-  {% set tabs = ["Integrated Gradients", "Attention"] %}
+  {% set explainers = ["Integrated Gradients", "Attention"] %}
 
   <main class="explainer-main">
-    <div class="tabs">
-      {% for key in tabs %}
-      <button class="tab{% if loop.first %} is-active{% endif %}" data-tab="{{ key }}">{{ key|upper }}</button>
-      {% endfor %}
+    <div class="explainer-toolbar">
+      <label class="explainer-select-label" for="explainer-select">Explain by:</label>
+      <select id="explainer-select" class="explainer-select">
+        {% for key in explainers %}
+        <option value="{{ key }}"{% if loop.first %} selected{% endif %}>{{ key }}</option>
+        {% endfor %}
+      </select>
     </div>
 
-    {% for key in tabs %}
-    <div class="tab-content" id="tab-{{ loop.index }}" data-tab="{{ key }}" {% if not loop.first %}hidden{% endif %}>
+    {% for key in explainers %}
+    <div class="explainer-panel" id="panel-{{ loop.index }}" data-explainer="{{ key }}" {% if not loop.first %}hidden{% endif %}>
 
       {% for molecule in explanations[key] %}
       <div class="row">

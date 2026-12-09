@@ -1,5 +1,5 @@
 /* =========================
-   Explainer — tabbed page
+   Explainer
    ========================= */
 .explainer-page {
   height: auto;
@@ -10,57 +10,52 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  letter-spacing: normal;
 }
 
-.tabs {
+.explainer-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   border-top: 1px solid var(--line-gray);
   border-bottom: 1px solid var(--line-gray);
-  padding: 10px 12px 0;
+  padding: 10px 12px;
+  background: var(--whitish);
 }
 
-.tab {
-  padding: 8px 18px;
-  font: inherit;
-  letter-spacing: inherit;
+.explainer-select-label {
+  letter-spacing: normal;
+  font-size: 13px;
   color: var(--charcoal);
-  /* background: var(--gray2); */
-  /* border: 1px solid var(--line-gray); */
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
+}
+
+.explainer-select {
+  font: inherit;
+  color: var(--charcoal);
+  background: var(--whitish);
+  border: 1px solid var(--line-gray);
+  border-radius: 6px;
+  min-width: 220px;
+  padding: 6px 10px;
   cursor: pointer;
-  opacity: 0.65;
 }
 
-.tab:hover {
-  opacity: 1;
+.explainer-select:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
 }
 
-.tab.is-active {
-  position: relative;
-  background: var(--whitish);
-  opacity: 1;
-  box-shadow: inset 0 3px 0 var(--yellow);
-}
-.tab.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--whitish);
-}
-
-.tab-content {
+.explainer-panel {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.tab-content[hidden] {
+.explainer-panel[hidden] {
   display: none;
 }
 
