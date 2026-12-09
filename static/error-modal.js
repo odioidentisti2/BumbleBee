@@ -45,7 +45,7 @@
     overlay.className = "error-modal-overlay";
     overlay.innerHTML = `
       <div class="error-modal" role="alertdialog" aria-modal="true">
-        <div class="error-modal-header"><span class="error-modal-title">Error</span></div>
+        <div class="error-modal-header"><span class="error-modal-title">Error!</span></div>
         <pre class="error-modal-message"></pre>
         <div class="error-modal-actions">
           <button type="button" class="error-modal-ok">OK</button>

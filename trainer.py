@@ -108,7 +108,7 @@ class Trainer:
             logger.info(f"> {flag}: Loss {loss:.3f}  Metric {metric:.3f}")
             return metric
         else:
-            logger.info(f"> {flag}: Done (blind test).")
+            logger.info(f"> {flag}: Done (blind test)")
     
     def calibrate(self, model, trainingset):
         from explainer import _to_undirected
