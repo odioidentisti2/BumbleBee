@@ -9,15 +9,18 @@ from urllib.parse import urlparse
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from typing import NoReturn
 
 import bumblebee
 
 
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
+
+logger = logging.getLogger(__name__) 
 
 
 log_queue: asyncio.Queue[str] = asyncio.Queue()
@@ -36,6 +39,7 @@ class QueueHandler(logging.Handler):
     def __init__(self, log_queue: asyncio.Queue[str]):
         super().__init__()
         self.setFormatter(logging.Formatter("%(message)s"))
+        self.addFilter(lambda record: record.levelno == logging.INFO)  # INFO only in console!
         self.log_queue = log_queue
         self.loop: asyncio.AbstractEventLoop | None = None
 
@@ -122,8 +126,7 @@ def test(request: Request):
 
 @app.get("/explain", response_class=HTMLResponse)
 def explain(request: Request):
-    if session.testset is None:
-        raise HTTPException(400, "Run a test first")
+    if session.testset is None: raise HTTPException(400, "Run a test first")
     session.stream = bumblebee.GUI_explain(session.model, session.testset)  # fresh cursor
     session.shown = {}
     return _explainer_page(request)
@@ -159,27 +162,27 @@ def run_training(body: dict):
             )
         session.model = bumblebee.train(trainingset, binary_map=dataset_info['binary_map'])
     except Exception as exc:
-        pass
+        show_exception(exc)
     session.trained = True
     return {"success": True, "message": "Training completed"}
 
 
 @app.post("/api/test")
 def run_testing(body: dict):
-    model_name = body["model_name"]
-    if model_name != "FROM TRAIN PAGE":
-        session.model = bumblebee.load(model_name)
-        session.trained = False
     dataset_info = body["dataset_info"]
     csv_headers = body["csv_headers"]
-    try:        
+    model_name = body["model_name"]
+    try:
+        if model_name != "FROM TRAIN PAGE":
+            session.model = bumblebee.load(model_name)
+            session.trained = False
         testset = bumblebee.load_dataset(
             dataset_info['file_name'],
             csv_headers,
             kind="Test")
         bumblebee.test(testset, session.model)
     except Exception as exc:
-        pass
+        show_exception(exc)
     session.testset = testset
     return {"success": True}
 
@@ -194,6 +197,17 @@ async def stream_logs():
                 yield f"data: {html.escape(line)}\ndata: \n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+# Exceptions
+def show_exception(exc: Exception) -> NoReturn:
+    logger.error("Request failed: %s", exc, exc_info=exc)
+    raise HTTPException(status_code=500, detail=str(exc) or exc.__class__.__name__) from exc
+
+# Errors outside a try block
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    return JSONResponse(status_code=500, content={"detail": str(exc) or exc.__class__.__name__})
 
 
 

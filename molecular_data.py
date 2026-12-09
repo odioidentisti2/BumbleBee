@@ -95,7 +95,7 @@ def smiles2graph(smiles):
         if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
             return None
         else:
-            logger.debug(f"Removed salts from: {smiles}")
+            logger.info(f"Removed salts from: {smiles}")
 
     mol = Chem.AddHs(mol)
 
@@ -135,7 +135,7 @@ class _Dataset(PyGDataset):
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.warning(f"[invalid SMILES] Discarded: {r.smiles}")
+                logger.info(f"[invalid SMILES] Discarded: {r.smiles}")
                 continue
 
             g.smiles, g.label, g.id = r.smiles, r.label, r.id
