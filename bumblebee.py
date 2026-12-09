@@ -72,8 +72,9 @@ def load(model_name: str) -> MAG:
     ckpt = torch.load(get_path(model_name), map_location=DEVICE)
     model = MAG(DEVICE)
     model.load_state_dict(ckpt['state_dict'])
-    model.is_binary = ckpt['is_binary']
-    model.binary_map = ckpt.get('binary_map')
+    legacy = ckpt.get('is_binary') is None   # checkpoints saved before is_binary/binary_map
+    model.is_binary = ckpt['is_binary'] if not legacy else (ckpt['task'] == 'binary_classification')
+    model.binary_map = ckpt.get('binary_map') if not legacy else ckpt.get('tox_map')
     model.calibration_data = ckpt['calibration']
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded {task} model: {model_name}")
