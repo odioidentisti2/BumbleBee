@@ -3,6 +3,7 @@
 
   const MAX_ROWS = 100;
   const TAB_ORDER = ["smiles", "target", "id"];
+  const TAB_PLACEHOLDER = ">  Click header";
   const REQUIRED_BY_ROLE = {
     train: new Set(["smiles", "target"]),
     test: new Set(["smiles"]),
@@ -310,9 +311,14 @@
       el.classList.toggle("is-missing", required && !filled);
       el.classList.toggle("is-optional", !required);
       el.setAttribute("aria-selected", state.activeTab === tab ? "true" : "false");
-      el.querySelector(".csv-import-tab-value").textContent = filled
+      const showPlaceholder = !filled && state.activeTab === tab;
+      const valueEl = el.querySelector(".csv-import-tab-value");
+      valueEl.textContent = filled
         ? state.headers[state.fields[tab]]
-        : "";
+        : showPlaceholder
+          ? TAB_PLACEHOLDER
+          : "";
+      valueEl.classList.toggle("is-placeholder", showPlaceholder);
     }
 
     renderTable(state, dom);

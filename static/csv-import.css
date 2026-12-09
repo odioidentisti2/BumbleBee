@@ -162,12 +162,16 @@
   white-space: nowrap;
   max-width: 100%;
 }
+.csv-import-tab-value.is-placeholder {
+  white-space: pre;
+  color: var(--csv-muted);
+}
 
 /* Hint text */
 .csv-import-hint {
   font-size: 13px;
   color: var(--csv-muted);
-  margin-left: 20%;
+  margin: 0 auto;
 }
 
 /* =========================
