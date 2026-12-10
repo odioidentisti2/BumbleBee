@@ -157,7 +157,7 @@ class _Dataset(PyGDataset):
                 
     def set_target(self, binary_map=None):
         for g in self.graphs:
-            if binary_map:
+            if binary_map:  # no branch on is_binary because dataset.is_binary is NOT the task (model.is_binary is)
                 number = binary_map[g.label]
                 g.target_label = f"{number:+}"  # binary: signed numerical target label
             else:

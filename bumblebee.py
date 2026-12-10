@@ -183,7 +183,8 @@ def test(testset: Testset, model: MAG) -> None:
 
 
 def GUI_explain(model: MAG, testset: Testset):
-    explainers = [cls(model.calibration_data) for cls in EXPLAINERS]
+    flip_colors = not model.is_binary and model.binary_map and model.binary_map.get("-") == 1
+    explainers = [cls(model.calibration_data, flip_colors) for cls in EXPLAINERS]
     streams = (e.explain(model, testset) for e in explainers)
     for explanations in zip(*streams):
         payload = {}
@@ -248,7 +249,9 @@ def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=N
         except ImportError:
             pass
 
-        explainers = [cls(model.calibration_data) for cls in EXPLAINERS]
+
+        flip_colors = not model.is_binary and model.binary_map and model.binary_map.get("-") == 1
+        explainers = [cls(model.calibration_data, flip_colors) for cls in EXPLAINERS]
         streams = (e.explain(model, testset) for e in explainers)
         intensity = 1.0
         for explanations in zip(*streams):

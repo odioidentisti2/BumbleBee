@@ -11,7 +11,7 @@ class AttentionExplainer(Explainer):
     name = "Attention"
     color_scheme = 'yellow'
 
-    def __init__(self, calibration_data):
+    def __init__(self, calibration_data, color_flip=None):
         super().__init__(calibration_data)
         top = calibration_data['attn_factor_mean'] + calibration_data['attn_factor_std']
         self.shift = -1  # shift so that average attention is at 0

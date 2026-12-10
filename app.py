@@ -89,7 +89,7 @@ session = AppSession()
 
 
 DEVICE_NAME = bumblebee.init_device()
-EXPLAIN_PAGE = 10  # molecules rendered per page
+EXPLAIN_PAGE = 5  # molecules rendered per page
 explain_lock = threading.Lock()  # a generator cannot be resumed from two threads
 
 
@@ -134,7 +134,7 @@ def explain(request: Request):
 
 def _explainer_page(request: Request):
     with explain_lock:
-        for payload in islice(session.stream, EXPLAIN_PAGE):  # one molecule per item
+        for payload in islice(session.stream, EXPLAIN_PAGE):
             for name, block in payload.items():
                 session.shown.setdefault(name, []).append(block)
     return templates.TemplateResponse(

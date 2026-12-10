@@ -146,15 +146,17 @@
     state.binaryClasses = task === "binary_classification" ? findBinaryClasses(values) : null;
     state.mapSwapped = false;
   }
-
-  // Only the training set carries a map: the server derives binary vs regression
-  // from the labels, so a map sent for regression would be applied to numeric labels.
+  
   function binaryMap(state) {
-    if (state.role !== "train" || state.task !== "binary_classification" || !state.binaryClasses) {
-      return null;
+    if (state.role !== "train") return null;
+    if (state.task === "binary_classification" && state.binaryClasses) {
+      const [a, b] = state.binaryClasses;
+      return { [state.mapSwapped ? b : a]: -1, [state.mapSwapped ? a : b]: 1 };
     }
-    const [a, b] = state.binaryClasses;
-    return { [state.mapSwapped ? b : a]: -1, [state.mapSwapped ? a : b]: 1 };
+    if (state.task === "regression") {
+      return state.mapSwapped ? { "-": 1, "+": -1 } : { "-": -1, "+": 1 };
+    }
+    return null;
   }
 
   // ---------- State helpers ----------

@@ -15,8 +15,7 @@ class Explainer(ABC):
     name = "Base"
     color_scheme = 'red_or_green'
 
-    def __init__(self, calibration_data):
-        """Initialize the explainer with calibration data."""
+    def __init__(self, calibration_data, color_flip=None):
         self.shift = 0
         self.factor = 1
         self.batch_logits = None  # DEBUG: checked in an assert in explanations()
