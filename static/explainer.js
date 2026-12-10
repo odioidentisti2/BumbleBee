@@ -1,9 +1,16 @@
 const explainerSelect = document.querySelector(".explainer-select");
+const explainerLegend = document.querySelector(".explainer-legend");
+
+const syncLegend = () => {
+  if (explainerLegend) explainerLegend.hidden = explainerSelect.value !== "Integrated Gradients";
+};
 
 if (explainerSelect) {
   explainerSelect.onchange = () => {
     document.querySelectorAll(".explainer-panel").forEach(c => c.hidden = c.dataset.explainer !== explainerSelect.value);
+    syncLegend();
   };
+  syncLegend();
 }
 
 const toggleTree = (row, open) => {

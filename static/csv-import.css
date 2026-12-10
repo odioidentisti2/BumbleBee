@@ -17,9 +17,6 @@
   --csv-danger: #b00020;
   --csv-switch-off: var(--gray3);
   --csv-shadow: rgba(0, 0, 0, 0.3);
-  --csv-map-low: #00ff00;
-  --csv-map-mid: #a3c243;
-  --csv-map-high: #ff0000;
 
   position: fixed;
   inset: 0;
@@ -246,84 +243,6 @@
 }
 .csv-import-task-value.is-error {
   color: var(--csv-danger);
-}
-
-/* =========================
-   Endpoint binary map
-   ========================= */
-.csv-import-map {
-  display: none;
-  font-size: 14px;
-}
-.csv-import-map.is-visible {
-  display: block;
-}
-.csv-import-map-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 6px;
-}
-.csv-import-map-bar > * {
-  grid-row: 1;
-}
-.csv-import-map-label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-style: italic;
-}
-.csv-import-map-bit {
-  font-weight: 700;
-  min-width: 2.5ch;
-  text-align: center;
-}
-.csv-import-map [data-map="zero"] {
-  grid-column: 1;
-  justify-self: end;
-  text-align: right;
-}
-.csv-import-map [data-map-bit="zero"] {
-  grid-column: 2;
-}
-.csv-import-map-gradient {
-  grid-column: 3;
-  width: 160px;
-  height: 1em;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--csv-map-low) 0%, var(--csv-map-mid) 50%, var(--csv-map-high) 100%);
-}
-.csv-import-map [data-map-bit="one"] {
-  grid-column: 4;
-}
-.csv-import-map [data-map="one"] {
-  grid-column: 5;
-  justify-self: start;
-  text-align: left;
-}
-.csv-import-map.is-mirrored [data-map="zero"] {
-  grid-column: 5;
-  justify-self: start;
-  text-align: left;
-}
-.csv-import-map.is-mirrored [data-map-bit="zero"] {
-  grid-column: 4;
-}
-.csv-import-map.is-mirrored [data-map-bit="one"] {
-  grid-column: 2;
-}
-.csv-import-map.is-mirrored [data-map="one"] {
-  grid-column: 1;
-  justify-self: end;
-  text-align: right;
-}
-.csv-import-map.is-regression [data-map-bit] {
-  display: none;
-}
-.csv-import-map.is-mirrored .csv-import-map-gradient,
-.csv-import-map.is-gradient-flipped .csv-import-map-gradient {
-  background: linear-gradient(90deg, var(--csv-map-high) 0%, var(--csv-map-mid) 50%, var(--csv-map-low) 100%);
 }
 
 /* Toggle switch */

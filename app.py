@@ -132,6 +132,24 @@ def explain(request: Request):
     return _explainer_page(request)
 
 
+def _legend(model, shown) -> dict:
+    """Colour-map legend for the explainer page (IG only, for now)."""
+    binary_map = getattr(model, "binary_map", None) or {}
+    if getattr(model, "is_binary", False):
+        low = next((k for k, v in binary_map.items() if v == -1), "")
+        high = next((k for k, v in binary_map.items() if v == 1), "")
+        return {"is_binary": True, "low_label": low, "high_label": high, "mid": "0", "flipped": False}
+    blocks = shown.get("Integrated Gradients") or []
+    baseline = blocks[0].get("baseline") if blocks else None
+    return {
+        "is_binary": False,
+        "low_label": "-",
+        "high_label": "+",
+        "mid": "--" if baseline is None else f"{baseline:.2f}",
+        "flipped": binary_map.get("-") == 1,
+    }
+
+
 def _explainer_page(request: Request):
     with explain_lock:
         for payload in islice(session.stream, EXPLAIN_PAGE):
@@ -141,7 +159,8 @@ def _explainer_page(request: Request):
         "explainer.html",
         {"request": request,
          "device": DEVICE_NAME,
-         "explanations": session.shown},
+         "explanations": session.shown,
+         "legend": _legend(session.model, session.shown)},
     )
 
 

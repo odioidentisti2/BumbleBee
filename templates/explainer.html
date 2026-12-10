@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tox-Bumblebee: Explain</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/color-map.css">
   <link rel="stylesheet" href="/static/explainer.css">
 </head>
 
@@ -23,6 +24,23 @@
         <option value="{{ key }}"{% if loop.first %} selected{% endif %}>{{ key }}</option>
         {% endfor %}
       </select>
+
+      <div class="explainer-legend csv-import-map is-visible{% if not legend.is_binary %} is-regression{% endif %}{% if legend.flipped %} is-gradient-flipped{% endif %}"
+           id="explainer-legend" hidden>
+        <div class="csv-import-map-bar">
+          <span class="csv-import-map-label" data-map="zero">{{ legend.low_label }}</span>
+          <span class="csv-import-map-bit" data-map-bit="zero">-1</span>
+          <span class="explainer-legend-axis">
+            <span class="explainer-legend-neutral">neutral</span>
+            <span class="csv-import-map-gradient">
+              <span class="explainer-legend-notch" aria-hidden="true"></span>
+            </span>
+            <span class="explainer-legend-mid">{{ legend.mid }}</span>
+          </span>
+          <span class="csv-import-map-bit" data-map-bit="one">+1</span>
+          <span class="csv-import-map-label" data-map="one">{{ legend.high_label }}</span>
+        </div>
+      </div>
     </div>
 
     {% for key in explainers %}

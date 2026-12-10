@@ -105,7 +105,7 @@ def load(model_name: str) -> MAG:
 
 def load_dataset(file_name: str, csv_headers: dict,
                  kind: Literal["Training", "Test", "Validation"]):
-    logger.info(f"{kind} set: {file_name}")
+    logger.info(f"\n{kind} set: {file_name}")
 
     # CSV
     records, skipped = read_csv(get_path(file_name), csv_headers)
