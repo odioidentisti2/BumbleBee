@@ -45,8 +45,11 @@ def get_path(file_name):
     elif ext == '.pt':
         base_dir = Path('MODELS')
     else:
-        raise ValueError
-    return base_dir / file_name
+        raise ValueError(f'Unsupported file type "{file_name.name}": expected .csv or .pt')
+    path = base_dir / file_name
+    if not path.is_file():
+        raise ValueError(f'File not found: "{file_name}"')
+    return path
 
 def configure_reproducibility(use_deterministic_algorithms: bool = True):
     reproducibility.set_torch_seed()
@@ -69,7 +72,8 @@ def save(model: MAG, model_name: str,) -> None:
 
 
 def load(model_name: str) -> MAG:
-    ckpt = torch.load(get_path(model_name), map_location=DEVICE)
+    path = get_path(model_name)
+    ckpt = torch.load(path, map_location=DEVICE)
     model = MAG(DEVICE)
     model.load_state_dict(ckpt['state_dict'])
     legacy = ckpt.get('is_binary') is None   # checkpoints saved before is_binary/binary_map
@@ -108,7 +112,8 @@ def load_dataset(file_name: str, csv_headers: dict,
     logger.info(f"\n{kind} set: {file_name}")
 
     # CSV
-    records, skipped = read_csv(get_path(file_name), csv_headers)
+    path = get_path(file_name)
+    records, skipped = read_csv(path, csv_headers)
     if records:
         skipped_msg = ""
         if skipped:

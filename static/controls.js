@@ -37,9 +37,22 @@ document.addEventListener("model:selected", (event) => {
   refreshConsole({ dataset: datasetInfo, model });
 });
 
+// Extensions each page accepts; the train page only takes a dataset.
+const ACCEPTED_BY_PAGE = { train: [".csv"], test: [".csv", ".pt"] };
+
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
-  if (!file || !file.name.toLowerCase().endsWith(".pt")) return;
+  if (!file) return;
+
+  const name = file.name.toLowerCase();
+  const accepted = ACCEPTED_BY_PAGE[document.body.dataset.page] || [".csv"];
+  if (!accepted.some((ext) => name.endsWith(ext))) {
+    fileInput.value = "";
+    showError(`Unsupported file type "${file.name}": expected ${accepted.join(" or ")}.`);
+    return;
+  }
+
+  if (!name.endsWith(".pt")) return;  // .csv datasets are handled by the CSV import modal
 
   fileInput.value = "";
   document.dispatchEvent(new CustomEvent("model:selected", {
