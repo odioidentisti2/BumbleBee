@@ -124,7 +124,7 @@ class Trainer:
         attn_factors = torch.stack(attn_factors)
         model.track_attention(enable=False)
         logit_tensor = torch.tensor(logits)
-        model.calibration_data = {
+        calibration_data = {
             "attn_factor_mean": attn_factors.mean().item(),
             "attn_factor_std": attn_factors.std().item(),
             "logit_mean": logit_tensor.mean().item(),
@@ -135,7 +135,7 @@ class Trainer:
 
         metric = self.tracker.metric()
         logger.info(f" Train: Loss {loss:.3f}  Metric {metric:.3f}")
-        return model.calibration_data
+        return calibration_data
 
 
 class EarlyStop:

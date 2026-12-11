@@ -56,12 +56,17 @@ def get_path(file_name, read=True):
 
 
 class _Model(MAG):
-    def __init__(self, device, binary_map=None, flip_colors=False):
+    def __init__(self, device, binary_map=None):
         super().__init__(device)
         self.binary_map = binary_map
         self.is_binary = self.binary_map is not None  # for compatibility test only
+        self.calibration_data = None
+        self.flip_colors = None
+        self.explainers = []
+
+    def set_explainers(self, cls_list, flip_colors):
         self.flip_colors = flip_colors
-        self.calibration_data = None  # set by trainer
+        self.explainers = [cls(self.calibration_data, flip_colors) for cls in cls_list]
 
 
 def save(model: _Model, model_name: str,) -> None:
@@ -81,10 +86,11 @@ def load(model_name: str) -> _Model:
     ckpt = torch.load(path, map_location=DEVICE)
     legacy = 'binary_map' not in ckpt  # old ckpts store task/tox_map
     binary_map = ckpt['binary_map'] if not legacy else ckpt.get('tox_map')
-    flip_colors = ckpt['flip_colors'] if not legacy else False
-    model = _Model(DEVICE, binary_map, flip_colors)
+    model = _Model(DEVICE, binary_map)
     model.load_state_dict(ckpt['state_dict'])
     model.calibration_data = ckpt['calibration']
+    flip_colors = ckpt['flip_colors'] if not legacy else False
+    model.set_explainers(EXPLAINERS, flip_colors)
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded {task} model: {model_name}")
     return model
@@ -140,8 +146,7 @@ def load_dataset(file_name: str, csv_headers: dict,
 def compatibility_check(train_or_model: Trainingset | _Model, test: Testset):
     # model drops is_numerical and label_set attributes!
     if test.is_blind: return True
-    if not train_or_model.is_binary:
-        return test.is_numerical
+    if not train_or_model.is_binary: return test.is_numerical
     if train_or_model.is_binary:
         if isinstance(train_or_model, Trainingset):
             known_labels = train_or_model.label_set
@@ -159,7 +164,7 @@ def train(trainingset: Trainingset, val_set: Testset | None = None,
     configure_reproducibility(DEVICE, deterministic=trainingset.is_binary)
     logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
 
-    model = _Model(DEVICE, binary_map, flip_colors)
+    model = _Model(DEVICE, binary_map)
     trainer = Trainer(binary_map)
 
     ### Sanity check
@@ -176,9 +181,10 @@ def train(trainingset: Trainingset, val_set: Testset | None = None,
     logger.info("\nTraining...")
     trainer.train(model, trainingset, val_set=val_set)
 
-    ### Calibration (for Explainer)
+    ### Explainers (calibration) 
     logger.info("\nCalibrating...")
-    trainer.calibrate(model, trainingset)
+    model.calibration_data = trainer.calibrate(model, trainingset)
+    model.set_explainers(EXPLAINERS, flip_colors)
 
     logger.info("\nTraining completed.")
 
@@ -199,12 +205,10 @@ def test(testset: Testset, model: _Model) -> None:
 
 
 def GUI_explain(model: _Model, testset: Testset):
-    flip_colors = model.flip_colors
-    explainers = [cls(model.calibration_data, flip_colors) for cls in EXPLAINERS]
-    streams = (e.explain(model, testset) for e in explainers)
+    streams = (e.explain(model, testset) for e in model.explainers)
     for explanations in zip(*streams):
         payload = {}
-        for e, (graph, attributions) in zip(explainers, explanations):
+        for e, (graph, attributions) in zip(model.explainers, explanations):
             payload[e.name] = {
                 "image": "data:image/png;base64," + base64.b64encode(
                     e.depict(graph, attributions)).decode(),
@@ -270,12 +274,11 @@ def _main_loop(dataset_info, model_name=None):
         except ImportError:
             pass
 
-        explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
-        streams = (e.explain(model, testset) for e in explainers)
+        streams = (e.explain(model, testset) for e in model.explainers)
         intensity = 1.0
         for explanations in zip(*streams):
             while True:
-                for e, (graph, attributions) in zip(explainers, explanations):
+                for e, (graph, attributions) in zip(model.explainers, explanations):
                     e.summary(graph, attributions, testset.logits[graph.idx])
                     png = e.depict(graph, attributions, intensity)
                     image = Image.open(io.BytesIO(png)).convert("RGBA")

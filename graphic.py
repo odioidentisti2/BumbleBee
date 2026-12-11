@@ -4,11 +4,14 @@ from PIL import Image
 from rdkit.Chem.Draw import rdMolDraw2D
 
 
-def red_or_green(weight):
+def green_red(weight):
     if weight > 0:
         return (1.0, 1.0-weight, 1.0-weight)
     else:
         return (1.0-abs(weight), 1.0, 1.0-abs(weight))
+
+def red_green(weight):
+    return green_red(-weight)
     
 def yellow(weight):
     if weight < 0: weight = 0
@@ -31,9 +34,10 @@ def depict(graph, bond_weights, color_scheme):
     """Render `graph`. `bond_weights` must already be shifted/scaled by the explainer."""
 
     color_func = {
-        'red_or_green': red_or_green,
+        'green_red': green_red,
+        'red_green': red_green,
         'yellow': yellow
-    }.get(color_scheme, red_or_green)
+    }.get(color_scheme, green_red)
 
     threshold = 0  # not needed anymore? (normalization in explainer)
 

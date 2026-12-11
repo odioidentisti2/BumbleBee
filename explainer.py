@@ -13,11 +13,13 @@ class Explainer(ABC):
     """Base class for explainers."""
 
     name = "Base"
-    color_scheme = 'red_or_green'
+    color_scheme = 'green_red'
 
-    def __init__(self, calibration_data, color_flip=None):
+    def __init__(self, calibration_data, flip_colors=None):
         self.shift = 0
         self.factor = 1
+        if flip_colors and self.color_scheme == 'green_red':
+            self.color_scheme = 'red_green'
         self.batch_logits = None  # DEBUG: checked in an assert in explanations()
 
     def attributions(self, model, batch):

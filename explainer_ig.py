@@ -10,14 +10,11 @@ logger = getLogger(__name__)
 class IGExplainer(Explainer):
 
     name = "Integrated Gradients"
-    color_scheme = 'red_or_green'
 
-    def __init__(self, calibration_data, color_flip=False):
-        super().__init__(calibration_data)
+    def __init__(self, calibration_data, flip_colors=False):
+        super().__init__(calibration_data, flip_colors)
         top = calibration_data['logit_std']  # using PREDICTION std (not actual target)
         self.factor = 1 / (top + self.shift)
-        if color_flip:
-            self.factor *= -1 # MONKEY PATCH: scaled_summary in IG shpws flipped weights?
         self.baseline = None
         logger.debug(f"IG top: {top:.2f}")
         logger.debug(f"IG factor: {self.factor:.2f}")
