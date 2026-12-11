@@ -32,6 +32,7 @@ logger = getLogger(__name__)
 DEVICE = None  # To be initalized by main or GUI
 EXPLAINERS = (AttentionExplainer, IGExplainer)
 
+
 def init_device() -> str:
     global DEVICE
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -151,10 +152,11 @@ def compatibility_check(train_or_model: Trainingset | _Model, test: Testset):
 
     
 def train(trainingset: Trainingset, val_set: Testset | None = None, 
-          binary_map: dict = None, flip_colors: bool = False) -> _Model:    
+          binary_map: dict = None, flip_colors: bool = False) -> _Model: 
+       
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
-    configure_reproducibility(deterministic=trainingset.is_binary)
+    configure_reproducibility(DEVICE, deterministic=trainingset.is_binary)
     logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
 
     model = _Model(DEVICE, binary_map, flip_colors)
