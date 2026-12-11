@@ -1,24 +1,29 @@
 # Mutagenicity
-
-muta_train = 'MUTA_train.csv'
-muta_test = 'MUTA_test.csv'
-muta_map = {'Mutagenic': 1, 'NON-Mutagenic': -1}
-muta_headers = {
-    'smiles': 'SMILES',
-    'target': 'Experimental_value',
-    'id': 'Id',
-    # 'split': 'Status',
+muta = {
+    'train' : 'MUTA_train.csv',
+    'test' : 'MUTA_test.csv',
+    'binary_map' : {'Mutagenic': 1, 'NON-Mutagenic': -1},
+    'flip_colors' : False,
+    'csv_headers' : {
+        'smiles': 'SMILES',
+        'target': 'Experimental_value',
+        'id': 'Id',
+        # 'split': 'Status',
+    }
 }
 
 
 # LogP
-
-logp_train = 'LOGP_train.csv'
-logp_test = 'LOGP_test.csv'
-logp_headers = {
-    'smiles': 'SMILES',
-    'target': 'Experimental value',
-    # 'split': 'Status',
+logp = {
+    'train' : 'LOGP_train.csv',
+    'test' : 'LOGP_test.csv',
+    'binary_map' : None,
+    'flip_colors' : False,
+    'csv_headers' : {
+        'smiles': 'SMILES',
+        'target': 'Experimental value',
+        # 'split': 'Status',
+    }
 }
 
 

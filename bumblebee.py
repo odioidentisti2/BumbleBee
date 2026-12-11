@@ -37,7 +37,7 @@ def init_device() -> str:
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     return str(DEVICE)
 
-def get_path(file_name):
+def get_path(file_name, read=True):
     file_name = Path(file_name)
     ext = file_name.suffix
     if ext == '.csv':
@@ -45,40 +45,50 @@ def get_path(file_name):
     elif ext == '.pt':
         base_dir = Path('MODELS')
     else:
-        raise ValueError(f'Unsupported file type "{file_name.name}": expected .csv or .pt')
+        raise ValueError(f'Unsupported file type "{file_name.name}": \
+                         expected .csv or .pt')
     path = base_dir / file_name
-    if not path.is_file():
+    if read and not path.is_file():
         raise ValueError(f'File not found: "{file_name}"')
     return path
 
-def configure_reproducibility(use_deterministic_algorithms: bool = True):
+def configure_reproducibility(deterministic=False):
     reproducibility.set_torch_seed()
-    if use_deterministic_algorithms:
+    if deterministic:
         # (MSELoss => regression is deterministic enough ?)
         reproducibility.use_deterministic_algorithms(DEVICE)
         logger.debug("\n(DETERMINISTIC algorithms)")
 
 
-def save(model: MAG, model_name: str,) -> None:
+class _Model(MAG):
+    def __init__(self, device, binary_map=None, flip_colors=False):
+        super().__init__(device)
+        self.binary_map = binary_map
+        self.is_binary = self.binary_map is not None  # for compatibility test only
+        self.flip_colors = flip_colors
+        self.calibration_data = None  # set by trainer
+
+
+def save(model: _Model, model_name: str,) -> None:
     ckpt = {
-        'is_binary': model.is_binary,
-        'binary_map': model.binary_map,
         'state_dict': model.state_dict(),
-        'calibration': getattr(model, 'calibration_data', None),
+        'binary_map': model.binary_map,
+        'flip_colors': model.flip_colors,
+        'calibration': model.calibration_data,
     }
-    path = get_path(model_name)
+    path = get_path(model_name, read=False)
     torch.save(ckpt, path)
     logger.info(f"\nModel saved to: {path}")
 
 
-def load(model_name: str) -> MAG:
+def load(model_name: str) -> _Model:
     path = get_path(model_name)
     ckpt = torch.load(path, map_location=DEVICE)
-    model = MAG(DEVICE)
+    legacy = 'binary_map' not in ckpt  # old ckpts store task/tox_map
+    binary_map = ckpt['binary_map'] if not legacy else ckpt.get('tox_map')
+    flip_colors = ckpt['flip_colors'] if not legacy else False
+    model = _Model(DEVICE, binary_map, flip_colors)
     model.load_state_dict(ckpt['state_dict'])
-    legacy = ckpt.get('is_binary') is None   # checkpoints saved before is_binary/binary_map
-    model.is_binary = ckpt['is_binary'] if not legacy else (ckpt['task'] == 'binary_classification')
-    model.binary_map = ckpt.get('binary_map') if not legacy else ckpt.get('tox_map')
     model.calibration_data = ckpt['calibration']
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded {task} model: {model_name}")
@@ -132,7 +142,7 @@ def load_dataset(file_name: str, csv_headers: dict,
     return dataset
 
 
-def compatibility_check(train_or_model: Trainingset | MAG, test: Testset):
+def compatibility_check(train_or_model: Trainingset | _Model, test: Testset):
     # model drops is_numerical and label_set attributes!
     if test.is_blind: return True
     if not train_or_model.is_binary:
@@ -146,23 +156,27 @@ def compatibility_check(train_or_model: Trainingset | MAG, test: Testset):
     return False
 
     
-def train(trainingset: Trainingset, val_set: Testset | None = None, binary_map: dict = None) -> MAG:    
+def train(trainingset: Trainingset, val_set: Testset | None = None, 
+          binary_map: dict = None, flip_colors: bool = False) -> _Model:    
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
-    use_deterministic_algorithms = (trainingset.is_binary)
-    configure_reproducibility(use_deterministic_algorithms)
+    configure_reproducibility(deterministic=trainingset.is_binary)
 
-    ### DEBUG
-    logger.debug(parameter_summary())
+    model = _Model(DEVICE, binary_map, flip_colors)
+    trainer = Trainer(binary_map)
 
     ### Sanity check
     if val_set and not compatibility_check(trainingset, val_set):
         raise ValueError("Training and validation sets are incompatible")
+    if model.binary_map:
+        assert trainingset.label_set == set(model.binary_map), \
+            "binary map and training labels disagree"
+
+    ### DEBUG
+    logger.debug(parameter_summary())
 
     ### Train
     logger.info("\nTraining...")
-    trainer = Trainer(trainingset.is_binary, binary_map)
-    model = MAG(DEVICE)
     trainer.train(model, trainingset, val_set=val_set)
 
     ### Calibration (for Explainer)
@@ -177,18 +191,18 @@ def train(trainingset: Trainingset, val_set: Testset | None = None, binary_map: 
     return model
 
 
-def test(testset: Testset, model: MAG) -> None:   
+def test(testset: Testset, model: _Model) -> None:   
     ### Sanity check
     if not compatibility_check(model, testset):
         raise ValueError("Model and testset are incompatible")
 
     logger.info("\nTesting...")
-    trainer = Trainer(model.is_binary, model.binary_map)
+    trainer = Trainer(model.binary_map)
     trainer.eval(model, testset, flag="Test")
 
 
-def GUI_explain(model: MAG, testset: Testset):
-    flip_colors = not model.is_binary and model.binary_map and model.binary_map.get("-") == 1
+def GUI_explain(model: _Model, testset: Testset):
+    flip_colors = model.flip_colors
     explainers = [cls(model.calibration_data, flip_colors) for cls in EXPLAINERS]
     streams = (e.explain(model, testset) for e in explainers)
     for explanations in zip(*streams):
@@ -205,7 +219,12 @@ def GUI_explain(model: MAG, testset: Testset):
         yield payload
 
 
-def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=None):
+def _main_loop(dataset_info, model_name=None):
+
+    csv_headers = dataset_info['csv_headers']
+    train_name, test_name = dataset_info['train'], dataset_info['test']
+    binary_map = dataset_info['binary_map']
+    flip_colors = dataset_info['flip_colors']
     
     if not model_name:  # Train model
 
@@ -217,7 +236,7 @@ def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=N
         # validation_set = load_dataset(test_info, csv_headers, kind="Validation")
 
         ### Train model
-        model = train(trainingset, val_set=None, binary_map=binary_map)
+        model = train(trainingset, val_set=None, binary_map=binary_map, flip_colors=flip_colors)
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")
@@ -254,9 +273,7 @@ def _main_loop(train_name, test_name, csv_headers, binary_map=None, model_name=N
         except ImportError:
             pass
 
-
-        flip_colors = not model.is_binary and model.binary_map and model.binary_map.get("-") == 1
-        explainers = [cls(model.calibration_data, flip_colors) for cls in EXPLAINERS]
+        explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
         streams = (e.explain(model, testset) for e in explainers)
         intensity = 1.0
         for explanations in zip(*streams):
@@ -286,25 +303,18 @@ if __name__ == "__main__":
     device = init_device()
     logger.info(f"DEVICE: {device}")
 
-    # logp
-    csv_headers = datasets.logp_headers
-    train_name, test_name = datasets.logp_train, datasets.logp_test
-    binary_map = None  # regression
-
-    # muta
-    # csv_headers = datasets.muta_headers
-    # train_name, test_name = datasets.muta_train, datasets.muta_test
-    # binary_map = datasets.muta_map
+    # dataset_info = datasets.logp
+    dataset_info = datasets.muta
 
     model_name = None
-    model_name = 'T4_LOGp_100e.pt'
+    # model_name = 'T4_LOGp_100e.pt'
     # model_name = 'T4_MUTA_HINGE(-1,1)_100e.pt'
 
     # logger.debug("CV, MUTA, early stop")
 
     start_time = time.time()
     # crossvalidation(trainingset_info, DEVICE)
-    _main_loop(train_name, test_name, csv_headers, binary_map, model_name)
+    _main_loop(dataset_info, model_name)
     logger.info(f"\nTOTAL TIME: {time.time() - start_time:.0f}s")
 
 

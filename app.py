@@ -134,8 +134,8 @@ def explain(request: Request):
 
 def _legend(model, shown) -> dict:
     """Colour-map legend for the explainer page (IG only, for now)."""
-    binary_map = getattr(model, "binary_map", None) or {}
-    if getattr(model, "is_binary", False):
+    binary_map = getattr(model, "binary_map", None)
+    if binary_map:
         low = next((k for k, v in binary_map.items() if v == -1), "")
         high = next((k for k, v in binary_map.items() if v == 1), "")
         return {"is_binary": True, "low_label": low, "high_label": high, "mid": "0", "flipped": False}
@@ -146,7 +146,7 @@ def _legend(model, shown) -> dict:
         "low_label": "-",
         "high_label": "+",
         "mid": "--" if baseline is None else f"{baseline:.2f}",
-        "flipped": binary_map.get("-") == 1,
+        "flipped": model.flip_colors,
     }
 
 
@@ -179,7 +179,11 @@ def run_training(body: dict):
             csv_headers,
             kind="Training"
             )
-        session.model = bumblebee.train(trainingset, binary_map=dataset_info['binary_map'])
+        session.model = bumblebee.train(
+            trainingset,
+            binary_map=dataset_info["binary_map"],
+            flip_colors=dataset_info["flip_colors"],
+        )
     except Exception as exc:
         show_exception(exc)
     session.trained = True

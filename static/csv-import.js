@@ -99,24 +99,25 @@
     return state.rows.map((r) => r[colIndex] ?? "");
   }
 
-  function inferTask(values) {
+  // Two distinct values => binary classes, numeric-only => regression.
+  function inferTarget(values) {
     const distinct = new Set();
     for (const v of values) {
       const t = v.trim();
       if (t) distinct.add(t);
     }
-    if (distinct.size === 2) return { task: "binary_classification", error: null };
-    if (distinct.size === 0) return { task: null, error: "Target column is empty." };
+    if (distinct.size === 2) return { isBinary: true, error: null };
+    if (distinct.size === 0) return { isBinary: null, error: "Target column is empty." };
     for (const v of values) {
       const t = v.trim();
       if (t && !Number.isFinite(Number(t))) {
         return {
-          task: null,
+          isBinary: null,
           error: `Target is neither binary (${distinct.size} classes found) nor numeric-only (e.g., "${t}").`,
         };
       }
     }
-    return { task: "regression", error: null };
+    return { isBinary: false, error: null };
   }
 
   function findBinaryClasses(values) {
@@ -131,32 +132,29 @@
     return labels.length === 2 ? labels : null;
   }
 
-  function refreshTask(state) {
+  function refreshTarget(state) {
+    state.flip_colors = false;  // target changed: back to the default orientation
     if (state.fields.target == null) {
-      state.task = null;
-      state.taskError = null;
-      state.binaryClasses = null;
-      state.mapSwapped = false;
+      state.isBinary = null;
+      state.targetError = null;
+      state.classes = null;
       return;
     }
     const values = columnValues(state, state.fields.target);
-    const { task, error } = inferTask(values);
-    state.task = task;
-    state.taskError = error;
-    state.binaryClasses = task === "binary_classification" ? findBinaryClasses(values) : null;
-    state.mapSwapped = false;
+    const { isBinary, error } = inferTarget(values);
+    state.isBinary = isBinary;
+    state.targetError = error;
+    state.classes = isBinary ? findBinaryClasses(values) : null;
   }
-  
+
   function binaryMap(state) {
-    if (state.role !== "train") return null;
-    if (state.task === "binary_classification" && state.binaryClasses) {
-      const [a, b] = state.binaryClasses;
-      return { [state.mapSwapped ? b : a]: -1, [state.mapSwapped ? a : b]: 1 };
-    }
-    if (state.task === "regression") {
-      return state.mapSwapped ? { "-": 1, "+": -1 } : { "-": -1, "+": 1 };
-    }
-    return null;
+    if (state.role !== "train" || !state.isBinary || !state.classes) return null;
+    const [a, b] = state.classes;
+    return { [state.flip_colors ? b : a]: -1, [state.flip_colors ? a : b]: 1 };
+  }
+
+  function flippedFlag(state) {
+    return state.role === "train" && state.isBinary === false && state.flip_colors;
   }
 
   // ---------- State helpers ----------
@@ -168,10 +166,10 @@
       rows: [],
       fields: { smiles: null, target: null, id: null },
       activeTab: "smiles",
-      task: null,
-      taskError: null,
-      binaryClasses: null,
-      mapSwapped: false,
+      isBinary: null,     // null: no target column, or a target error
+      targetError: null,
+      classes: null,      // the two labels, in file order, when binary
+      flip_colors: false,
     };
   }
 
@@ -182,7 +180,7 @@
     for (const tab of REQUIRED_BY_ROLE[state.role]) {
       if (!isFilled(state, tab)) return false;
     }
-    if (state.taskError) return false;
+    if (state.targetError) return false;
     return true;
   }
 
@@ -268,29 +266,29 @@
       return;
     }
 
-    const isError = Boolean(state.taskError);
+    const isError = Boolean(state.targetError);
+    const isBinary = state.isBinary === true && Boolean(state.classes);
+    const isRegression = state.isBinary === false;
     dom.taskValue.textContent = isError
-      ? state.taskError
-      : state.task === "binary_classification"
+      ? state.targetError
+      : isBinary
         ? "Binary classification"
-        : state.task === "regression"
+        : isRegression
           ? "Regression"
           : "";
     dom.taskValue.classList.toggle("is-error", isError);
 
-    const isBinary = state.task === "binary_classification" && Boolean(state.binaryClasses);
-    const isRegression = state.task === "regression";
     const showMap = !isError && state.role === "train" && (isBinary || isRegression);
     dom.map.classList.toggle("is-visible", showMap);
-    dom.map.classList.toggle("is-regression", isRegression);
-    dom.map.classList.toggle("is-mirrored", showMap && isBinary && state.mapSwapped);
-    dom.map.classList.toggle("is-gradient-flipped", showMap && isRegression && state.mapSwapped);
+    dom.map.classList.toggle("is-regression", showMap && isRegression);
+    dom.map.classList.toggle("is-mirrored", showMap && isBinary && state.flip_colors);
+    dom.map.classList.toggle("is-gradient-flipped", showMap && isRegression && state.flip_colors);
     dom.mapToggle.disabled = !showMap;
-    dom.mapToggle.checked = showMap && state.mapSwapped;
+    dom.mapToggle.checked = showMap && state.flip_colors;
     if (isBinary) {
-      const [a, b] = state.binaryClasses;
-      dom.mapZero.textContent = `"${state.mapSwapped ? b : a}"`;
-      dom.mapOne.textContent = `"${state.mapSwapped ? a : b}"`;
+      const [a, b] = state.classes;
+      dom.mapZero.textContent = `"${state.flip_colors ? b : a}"`;
+      dom.mapOne.textContent = `"${state.flip_colors ? a : b}"`;
     } else if (isRegression) {
       dom.mapZero.textContent = "-";
       dom.mapOne.textContent = "+";
@@ -341,6 +339,7 @@
           dataset_info: {
             file_name: state.file ? state.file.name : null,
             binary_map: binaryMap(state),
+            flip_colors: flippedFlag(state),
           },
           csv_headers,
         },
@@ -379,11 +378,11 @@
 
       if (usedBy === tab) {
         state.fields[tab] = null;
-        if (tab === "target") refreshTask(state);
+        if (tab === "target") refreshTarget(state);
       } else {
         state.fields[tab] = idx;
-        if (tab === "target") refreshTask(state);
-        const blocked = tab === "target" && Boolean(state.taskError);
+        if (tab === "target") refreshTarget(state);
+        const blocked = tab === "target" && Boolean(state.targetError);
         const next = blocked ? null : nextUnfilledTab(state, tab);
         if (next) state.activeTab = next;
       }
@@ -398,7 +397,7 @@
     });
 
     dom.mapToggle.addEventListener("change", () => {
-      state.mapSwapped = dom.mapToggle.checked;
+      state.flip_colors = dom.mapToggle.checked;
       render(state, dom);
     });
 

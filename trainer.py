@@ -10,14 +10,11 @@ logger = getLogger(__name__)  # INFO
 
 class Trainer:
 
-    def __init__(self, binary_task, binary_map=None):
+    def __init__(self, binary_map=None):
         self.optim = None
-        self.binary_task = binary_task
-        self.binary_map = binary_map
-        if self.binary_task:
-            assert self.binary_map is not None
+        if binary_map:
             self.criterion = BinaryHingeLoss()
-            self.tracker = AccuracyTracker(self.binary_map)
+            self.tracker = AccuracyTracker(binary_map)
         else:  # regression
             self.criterion = torch.nn.MSELoss()  # Mean Squared Error
             self.tracker =  R2Tracker()
@@ -73,7 +70,7 @@ class Trainer:
 
         # Training loop
         # MONKEY PATCH: don't send binary_map for regression
-        trainingset.set_target(self.binary_map if self.binary_task else None)
+        trainingset.set_target(model.binary_map)
         loader = trainingset.get_loader(batch_size=PARAMS['train_batch_size'], is_train=True)
         start_time = time.time()
         for epoch in range(1, max_epochs + 1):
@@ -87,14 +84,11 @@ class Trainer:
                     stopper.restore(model)
                     logger.info(f" EARLY STOP: best model epoch {stopper.best_epoch}")
                     break
-        
-        model.is_binary = self.binary_task
-        model.binary_map = self.binary_map
 
     def eval(self, model, testset, flag):
         if not testset.is_blind:
             # MONKEY PATCH: don't send binary_map for regression
-            testset.set_target(self.binary_map if self.binary_task else None)
+            testset.set_target(model.binary_map)
             return_statistics = True
         else:
             return_statistics = False

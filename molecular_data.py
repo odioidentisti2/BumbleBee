@@ -149,7 +149,7 @@ class _Dataset(PyGDataset):
                         nan_found = not math.isfinite(float(r.label))
                     except(TypeError, ValueError):
                         nan_found = True
-        self.is_numerical = not nan_found    
+        self.is_numerical = not self.is_blind and not nan_found    
         self.is_binary = (len(self.label_set) == 2)
 
         if not self.graphs:
@@ -157,10 +157,12 @@ class _Dataset(PyGDataset):
                 
     def set_target(self, binary_map=None):
         for g in self.graphs:
-            if binary_map:  # no branch on is_binary because dataset.is_binary is NOT the task (model.is_binary is)
+            if binary_map:
+                assert self.label_set.issubset(binary_map) # should I raise?
                 number = binary_map[g.label]
                 g.target_label = f"{number:+}"  # binary: signed numerical target label
             else:
+                assert self.is_numerical
                 number = float(g.label)
                 g.target_label = g.label  # regression: as is
             g.y = torch.tensor(number, dtype=torch.float)
