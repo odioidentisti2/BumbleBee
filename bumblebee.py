@@ -8,7 +8,7 @@ from trainer import Trainer
 from model import MAG
 from explainer_att import AttentionExplainer
 from explainer_ig import IGExplainer
-import reproducibility
+from reproducibility import configure_reproducibility
 
 # Utilities
 from pathlib import Path
@@ -52,12 +52,6 @@ def get_path(file_name, read=True):
         raise ValueError(f'File not found: "{file_name}"')
     return path
 
-def configure_reproducibility(deterministic=False):
-    reproducibility.set_torch_seed()
-    if deterministic:
-        # (MSELoss => regression is deterministic enough ?)
-        reproducibility.use_deterministic_algorithms(DEVICE)
-        logger.debug("\n(DETERMINISTIC algorithms)")
 
 
 class _Model(MAG):
@@ -161,6 +155,7 @@ def train(trainingset: Trainingset, val_set: Testset | None = None,
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
     configure_reproducibility(deterministic=trainingset.is_binary)
+    logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
 
     model = _Model(DEVICE, binary_map, flip_colors)
     trainer = Trainer(binary_map)
