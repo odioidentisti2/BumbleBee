@@ -110,46 +110,42 @@ def smiles2graph(smiles):
     ## DO I NEED TO KEEP mol? IT IS USED IN THE EXPLAINER ONLY
 
 
-@dataclass
-class MoleculeRecord:
-    smiles: str
-    label: str | None = None
-    id: str | None = None
-
-
 class _Dataset(PyGDataset):
-    def __init__(self, records: list[MoleculeRecord], is_blind=False):
+    def __init__(self, smiles, labels, ids):
         super().__init__()
         self.generator = reproducibility.torch_generator()
         self.graphs = []
-        self.is_blind = is_blind
-        self.is_numerical = None
-        self.is_binary = None
+        self.is_numerical = False
+        self.is_binary = False
         self.label_set = set()
         
         nan_found = False
-        for r in records:
-            g = smiles2graph(r.smiles)
+        for i, smiles in enumerate(smiles):
+            g = smiles2graph(smiles)
 
             # Sanity check: structure
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.info(f"[invalid SMILES] Discarded: {r.smiles}")
+                logger.info(f"[invalid SMILES] Discarded: {smiles}")
                 continue
 
-            g.smiles, g.label, g.id = r.smiles, r.label, r.id
+            # Finalizing graph
+            g.smiles = smiles
+            if labels: g.label = labels[i]
+            if ids: g.id = ids[i]
             self.graphs.append(g)
 
             # Labels
-            if not self.is_blind:
-                self.label_set.add(r.label)
+            if labels:
+                self.label_set.add(g.label)
                 if not nan_found:
                     try:
-                        nan_found = not math.isfinite(float(r.label))
+                        nan_found = not math.isfinite(float(g.label))
                     except(TypeError, ValueError):
                         nan_found = True
-        self.is_numerical = not self.is_blind and not nan_found    
+
+        self.is_numerical = bool(labels) and not nan_found    
         self.is_binary = (len(self.label_set) == 2)
 
         if not self.graphs:
@@ -158,13 +154,13 @@ class _Dataset(PyGDataset):
     def set_target(self, binary_map=None):
         for g in self.graphs:
             if binary_map:
-                assert self.label_set.issubset(binary_map) # should I raise?
+                assert self.label_set.issubset(binary_map)
                 number = binary_map[g.label]
-                g.target_label = f"{number:+}"  # binary: signed numerical target label
+                g.target_str = f"{number:+}"  # binary: signed numerical target label
             else:
                 assert self.is_numerical
                 number = float(g.label)
-                g.target_label = g.label  # regression: as is
+                g.target_str = g.label  # regression: as is
             g.y = torch.tensor(number, dtype=torch.float)
 
     def len(self):
@@ -185,8 +181,8 @@ class _Dataset(PyGDataset):
 class _InjectedDataset(_Dataset):
     injection_probability = 0.001
 
-    def __init__(self, records):
-        super().__init__(records)
+    def __init__(self, smiles, labels, ids):
+        super().__init__(smiles, labels, ids)
         self.inject = False
         self.inject_generator = reproducibility.torch_generator()
         self.injected_value = None
@@ -216,15 +212,27 @@ class _InjectedDataset(_Dataset):
         return super().get_loader(batch_size, is_train)
 
 class Trainingset(_InjectedDataset):
-    def __init__(self, records: list[MoleculeRecord]):  
-        super().__init__(records)
+    def __init__(self, 
+                 smiles: list[str], 
+                 labels: list[str], 
+                 ids: list[str] = []):
+        super().__init__(smiles, labels, ids)
         if not self.is_binary and not self.is_numerical:
             raise ValueError(f"Target is neither binary nor numeric-only.")
 
 class Testset(_Dataset):
-    def __init__(self, records: list[MoleculeRecord]):
-        super().__init__(records, is_blind=all(r.label is None for r in records))
+    def __init__(self, 
+                 smiles: list[str], 
+                 labels: list[str] = [], 
+                 ids: list[str] = []):
+        super().__init__(smiles, labels, ids)
+        self.is_blind = not labels
         self.logits = None  # To store predictions
+    
+    def set_target(self, binary_map=None):
+        if self.is_blind:
+            raise ValueError("Blind test set has no target")
+        super().set_target(binary_map)
 
 
 

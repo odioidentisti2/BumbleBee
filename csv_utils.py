@@ -1,7 +1,5 @@
 import csv
 
-from molecular_data import MoleculeRecord
-
 
 def _is_blank(cell):
     return cell is None or not cell.isprintable() or not cell.strip()
@@ -19,30 +17,30 @@ def read_csv(path, headers: dict, split=None):
                 'split'  (optional): split label column.
         split: If given, keep only rows where the split column equals this value.
     Returns:
-        A (records, skipped) tuple: the parsed MoleculeRecords, and how many
-        rows were skipped because of a blank SMILES (always) or target cell (if mapped).
+        A (smiles, labels, ids, skipped) tuple:
+        - smiles: SMILES strings of the kept rows.
+        - labels: target values of the kept rows ([] if no 'target' column).
+        - ids: identifier values of the kept rows ([] if no 'id' column).
+        - skipped: indices of the rows dropped because a SMILES cell (always)
+          or a mapped target cell was blank.
 
     """
     smiles_key = headers['smiles']
     target_key = headers.get('target')
     id_key = headers.get('id')
     split_key  = headers.get('split')
-    records = []
+    smiles, labels, ids, skipped = [], [], [], []
     with open(path, 'r') as f:
         reader = csv.DictReader(f)
-        skipped = 0
-        for row in reader:
+        for i, row in enumerate(reader):
             if split and split_key and row[split_key] != split:
                 continue  # skip if wrong split
             # Sanity check
             if _is_blank(row[smiles_key]) or \
                 target_key and _is_blank(row[target_key]):
-                skipped += 1
+                skipped.append(i)
                 continue
-            record = MoleculeRecord(
-                id=row[id_key] if id_key else None,
-                smiles=row[smiles_key],
-                label=row[target_key] if target_key else None
-            )            
-            records.append(record)
-    return records, skipped
+            smiles.append(row[smiles_key])
+            if target_key: labels.append(row[target_key])
+            if id_key: ids.append(row[id_key])
+    return smiles, labels, ids, skipped
