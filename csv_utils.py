@@ -1,11 +1,50 @@
 import csv
+import math
 
 
 def _is_blank(cell):
     return cell is None or not cell.isprintable() or not cell.strip()
 
+
+def label_set(values):
+    """Distinct non-blank values."""
+    return {v for v in values if not _is_blank(v)}
+
+
+def is_numeric(labels):
+    """Every label parses as a finite number (blanks already excluded)."""
+    if not labels:
+        return False
+    try:
+        return all(math.isfinite(float(v)) for v in labels)
+    except (TypeError, ValueError):
+        return False
+
+
+def csv_preview(path):
+    """One dict per column: header, values, is_numeric, is_binary, and
+    distinct_labels (the ≤2 distinct labels, or None when there are more)."""
+    with open(path, 'r', encoding='utf-8-sig', newline='') as f:
+        reader = csv.reader(f)
+        headers = next(reader, [])
+        rows = list(reader)
+    columns = []
+    for idx, header in enumerate(headers):
+        values = [row[idx] if idx < len(row) else '' for row in rows]
+        label_set = label_set(values)
+        column = {
+            'header': header,
+            'values': values,
+            'is_numeric': is_numeric(label_set),
+            'is_binary': len(label_set) == 2,
+            'distinct_labels': sorted(label_set) if len(label_set) <= 2 else None
+        }
+        columns.append(column)
+    return columns
+
+
 def read_csv(path, headers: dict, split=None):
-    """Load graphs from a CSV file.
+    """Load rows from a CSV file.
 
     Args:
         path: Path to the CSV file.
@@ -30,7 +69,7 @@ def read_csv(path, headers: dict, split=None):
     id_key = headers.get('id')
     split_key  = headers.get('split')
     smiles, labels, ids, skipped = [], [], [], []
-    with open(path, 'r') as f:
+    with open(path, 'r', encoding='utf-8-sig', newline='') as f:
         reader = csv.DictReader(f)
         for i, row in enumerate(reader):
             if split and split_key and row[split_key] != split:
