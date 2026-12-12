@@ -162,6 +162,7 @@ class _Dataset(PyGDataset):
                           drop_last= is_train and len(self) > batch_size,
                           generator=self.generator)
 
+
 class _InjectedDataset(_Dataset):
     injection_probability = 0.001
 
@@ -195,6 +196,7 @@ class _InjectedDataset(_Dataset):
         self.inject_generator = reproducibility.torch_generator()
         return super().get_loader(batch_size, is_train)
 
+
 class Trainingset(_InjectedDataset):
     def __init__(self, 
                  smiles: list[str], 
@@ -203,6 +205,7 @@ class Trainingset(_InjectedDataset):
         super().__init__(smiles, labels, ids)
         if not self.is_binary and not self.is_numeric:
             raise ValueError(f"Target is neither binary nor numeric-only.")
+
 
 class Testset(_Dataset):
     def __init__(self, 
