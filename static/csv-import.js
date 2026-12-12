@@ -9,82 +9,7 @@
     test: new Set(["smiles"]),
   };
 
-  // ---------- Parsing (RFC 4180) ----------
-  function parseCsv(text) {
-    const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-    const rows = [];
-    let row = [];
-    let field = "";
-    let wasQuoted = false;
-    let inQuotes = false;
-    let i = 0;
-
-    const endField = () => {
-      row.push(wasQuoted ? field : field.trim());
-      field = "";
-      wasQuoted = false;
-    };
-    const endRow = () => {
-      endField();
-      rows.push(row);
-      row = [];
-    };
-
-    while (i < src.length) {
-      const ch = src[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (src[i + 1] === '"') {
-            field += '"';
-            i += 2;
-            continue;
-          }
-          inQuotes = false;
-          i += 1;
-          continue;
-        }
-        field += ch;
-        i += 1;
-        continue;
-      }
-      if (ch === '"') {
-        inQuotes = true;
-        wasQuoted = true;
-        i += 1;
-        continue;
-      }
-      if (ch === ",") {
-        endField();
-        i += 1;
-        continue;
-      }
-      if (ch === "\r" && src[i + 1] === "\n") {
-        endRow();
-        i += 2;
-        continue;
-      }
-      if (ch === "\n" || ch === "\r") {
-        endRow();
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-    }
-
-    if (field !== "" || wasQuoted || row.length > 0) endRow();
-
-    while (
-      rows.length &&
-      rows[rows.length - 1].length === 1 &&
-      rows[rows.length - 1][0] === ""
-    ) {
-      rows.pop();
-    }
-
-    return { headers: rows.length ? rows[0] : [], rows: rows.slice(1) };
-  }
-
+  // ---------- Helpers ----------
   function escapeHtml(value) {
     return String(value)
       .replace(/&/g, "&amp;")
@@ -95,56 +20,33 @@
   }
 
   // ---------- Derivation ----------
-  function columnValues(state, colIndex) {
-    return state.rows.map((r) => r[colIndex] ?? "");
-  }
-
-  // Two distinct values => binary classes, numeric-only => regression.
-  function inferTarget(values) {
-    const distinct = new Set();
-    for (const v of values) {
-      const t = v.trim();
-      if (t) distinct.add(t);
-    }
-    if (distinct.size === 2) return { isBinary: true, error: null };
-    if (distinct.size === 0) return { isBinary: null, error: "Target column is empty." };
-    for (const v of values) {
-      const t = v.trim();
-      if (t && !Number.isFinite(Number(t))) {
-        return {
-          isBinary: null,
-          error: `Target is neither binary (${distinct.size} classes found) nor numeric-only (e.g., "${t}").`,
-        };
-      }
-    }
-    return { isBinary: false, error: null };
-  }
-
-  function findBinaryClasses(values) {
-    const labels = [];
-    for (const v of values) {
-      const t = v.trim();
-      if (t && !labels.includes(t)) {
-        labels.push(t);
-        if (labels.length === 2) break;
-      }
-    }
-    return labels.length === 2 ? labels : null;
-  }
-
+  // The backend classifies every column; we only read those flags here.
   function refreshTarget(state) {
     state.flip_colors = false;  // target changed: back to the default orientation
-    if (state.fields.target == null) {
-      state.isBinary = null;
-      state.targetError = null;
-      state.classes = null;
+    state.isBinary = null;
+    state.classes = null;
+    state.targetError = null;
+    if (state.fields.target == null) return;
+
+    const col = state.columns[state.fields.target];
+    if (!col) return;
+    if (col.is_binary) {
+      state.isBinary = true;
+      state.classes = col.distinct_labels;
       return;
     }
-    const values = columnValues(state, state.fields.target);
-    const { isBinary, error } = inferTarget(values);
-    state.isBinary = isBinary;
-    state.targetError = error;
-    state.classes = isBinary ? findBinaryClasses(values) : null;
+    if (col.is_numeric) {
+      state.isBinary = false;
+      return;
+    }
+    const n = col.distinct_labels ? col.distinct_labels.length : null;
+    if (n === 0) {
+      state.targetError = "Target column is empty.";
+    } else if (n === 1) {
+      state.targetError = `Target has a single class ("${col.distinct_labels[0]}") and is not numeric-only.`;
+    } else {
+      state.targetError = "Target has more than two classes and is not numeric-only.";
+    }
   }
 
   function binaryMap(state) {
@@ -162,13 +64,12 @@
     return {
       role: role === "test" ? "test" : "train",
       file: null,
-      headers: [],
-      rows: [],
+      columns: [],
       fields: { smiles: null, target: null, id: null },
       activeTab: "smiles",
       isBinary: null,     // null: no target column, or a target error
       targetError: null,
-      classes: null,      // the two labels, in file order, when binary
+      classes: null,      // the two labels, sorted, when binary
       flip_colors: false,
     };
   }
@@ -231,30 +132,28 @@
       if (state.fields[tab] != null) owner[state.fields[tab]] = tab;
     }
 
-    dom.thead.innerHTML = `<tr>${state.headers
-      .map((header, idx) => {
+    dom.thead.innerHTML = `<tr>${state.columns
+      .map((col, idx) => {
         const usedBy = owner[idx];
         const classes = ["csv-import-th"];
         if (usedBy != null) classes.push("is-selected");
         if (usedBy != null && usedBy !== state.activeTab) classes.push("is-locked");
         if (usedBy === state.activeTab) classes.push("is-active-col");
-        return `<th class="${classes.join(" ")}" data-col-index="${idx}">${escapeHtml(header)}</th>`;
+        return `<th class="${classes.join(" ")}" data-col-index="${idx}">${escapeHtml(col.header)}</th>`;
       })
       .join("")}</tr>`;
 
-    const more = state.rows.length > MAX_ROWS;
-    const body = state.rows
-      .slice(0, MAX_ROWS)
-      .map(
-        (row) =>
-          `<tr>${state.headers
-            .map((_, c) => `<td>${escapeHtml(row[c] ?? "")}</td>`)
-            .join("")}</tr>`,
-      )
-      .join("");
+    const totalRows = state.columns.length ? state.columns[0].values.length : 0;
+    const shown = Math.min(totalRows, MAX_ROWS);
+    let body = "";
+    for (let r = 0; r < shown; r += 1) {
+      body += `<tr>${state.columns
+        .map((col) => `<td>${escapeHtml(col.values[r] ?? "")}</td>`)
+        .join("")}</tr>`;
+    }
 
-    dom.tbody.innerHTML = more
-      ? `${body}<tr class="csv-import-more"><td colspan="${state.headers.length}">. . .</td></tr>`
+    dom.tbody.innerHTML = totalRows > shown
+      ? `${body}<tr class="csv-import-more"><td colspan="${state.columns.length}">. . .</td></tr>`
       : body;
   }
 
@@ -314,7 +213,7 @@
       const showPlaceholder = !filled && state.activeTab === tab;
       const valueEl = el.querySelector(".csv-import-tab-value");
       valueEl.textContent = filled
-        ? state.headers[state.fields[tab]]
+        ? state.columns[state.fields[tab]].header
         : showPlaceholder
           ? TAB_PLACEHOLDER
           : "";
@@ -329,9 +228,9 @@
   // ---------- Emit ----------
   function emit(state) {
     const csv_headers = {};
-    if (state.fields.smiles != null) csv_headers.smiles = state.headers[state.fields.smiles];
-    if (state.fields.target != null) csv_headers.target = state.headers[state.fields.target];
-    if (state.fields.id != null) csv_headers.id = state.headers[state.fields.id];
+    if (state.fields.smiles != null) csv_headers.smiles = state.columns[state.fields.smiles].header;
+    if (state.fields.target != null) csv_headers.target = state.columns[state.fields.target].header;
+    if (state.fields.id != null) csv_headers.id = state.columns[state.fields.id].header;
 
     document.dispatchEvent(
       new CustomEvent("dataset:selected", {
@@ -415,23 +314,34 @@
       if (event.key === "Escape" && overlay.classList.contains("is-open")) close();
     });
 
-    function openForFile(file, roleOverride) {
+    async function openForFile(file, roleOverride) {
       if (!(file instanceof File)) return;
       const role = roleOverride === "test" || roleOverride === "train" ? roleOverride : state.role;
       state = createState(role);
       state.file = file;
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        const parsed = parseCsv(typeof reader.result === "string" ? reader.result : "");
-        state.headers = parsed.headers;
-        state.rows = parsed.rows;
-        dom.title.textContent = `Preview: ${file.name}`;
-        render(state, dom);
-        open();
-      };
-      reader.onerror = () => close();
-      reader.readAsText(file);
+      let columns;
+      try {
+        const response = await fetch("/api/csv/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file_name: file.name }),
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.detail || "Could not read the CSV file.");
+        }
+        ({ columns } = await response.json());
+      } catch (error) {
+        if (global.showError) global.showError(error.message);
+        else console.error(error);
+        return;
+      }
+
+      state.columns = columns;
+      dom.title.textContent = `Preview: ${file.name}`;
+      render(state, dom);
+      open();
     }
 
     if (inputId) {

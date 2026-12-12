@@ -21,7 +21,7 @@ def is_numeric(labels):
         return False
 
 
-def csv_preview(path):
+def preview_csv(path):
     """One dict per column: header, values, is_numeric, is_binary, and
     distinct_labels (the ≤2 distinct labels, or None when there are more)."""
     with open(path, 'r', encoding='utf-8-sig', newline='') as f:
@@ -31,13 +31,13 @@ def csv_preview(path):
     columns = []
     for idx, header in enumerate(headers):
         values = [row[idx] if idx < len(row) else '' for row in rows]
-        label_set = label_set(values)
+        labels = label_set(values)
         column = {
             'header': header,
             'values': values,
-            'is_numeric': is_numeric(label_set),
-            'is_binary': len(label_set) == 2,
-            'distinct_labels': sorted(label_set) if len(label_set) <= 2 else None
+            'is_numeric': is_numeric(labels),
+            'is_binary': len(labels) == 2,
+            'distinct_labels': sorted(labels) if len(labels) <= 2 else None
         }
         columns.append(column)
     return columns

@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from typing import NoReturn
 
 import bumblebee
+import input_data
 
 
 from pathlib import Path
@@ -208,6 +209,16 @@ def run_testing(body: dict):
         show_exception(exc)
     session.testset = testset
     return {"success": True}
+
+
+@app.post("/api/csv/preview")
+def csv_preview(body: dict):
+    try:
+        path = bumblebee.get_path(body["file_name"])
+        columns = input_data.preview_csv(path)
+    except Exception as exc:
+        show_exception(exc)
+    return {"columns": columns}
 
 
 # Output console

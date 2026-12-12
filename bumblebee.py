@@ -2,7 +2,7 @@ import torch
 import base64
 import io
 
-from csv_utils import read_csv
+from input_data import read_csv
 from molecular_data import Testset, Trainingset
 from trainer import Trainer
 from model import MAG
