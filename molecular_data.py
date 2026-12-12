@@ -115,7 +115,7 @@ class _Dataset(PyGDataset):
         super().__init__()
         self.generator = reproducibility.torch_generator()
         self.graphs = []
-        self.is_numerical = False
+        self.is_numeric = False
         self.is_binary = False
         self.label_set = set()
         
@@ -145,7 +145,7 @@ class _Dataset(PyGDataset):
                     except(TypeError, ValueError):
                         nan_found = True
 
-        self.is_numerical = bool(labels) and not nan_found    
+        self.is_numeric = bool(labels) and not nan_found    
         self.is_binary = (len(self.label_set) == 2)
 
         if not self.graphs:
@@ -158,7 +158,7 @@ class _Dataset(PyGDataset):
                 number = binary_map[g.label]
                 g.target_str = f"{number:+}"  # binary: signed numerical target label
             else:
-                assert self.is_numerical
+                assert self.is_numeric
                 number = float(g.label)
                 g.target_str = g.label  # regression: as is
             g.y = torch.tensor(number, dtype=torch.float)
@@ -217,7 +217,7 @@ class Trainingset(_InjectedDataset):
                  labels: list[str], 
                  ids: list[str] = []):
         super().__init__(smiles, labels, ids)
-        if not self.is_binary and not self.is_numerical:
+        if not self.is_binary and not self.is_numeric:
             raise ValueError(f"Target is neither binary nor numeric-only.")
 
 class Testset(_Dataset):
