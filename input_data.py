@@ -6,8 +6,8 @@ def _is_blank(cell):
     return cell is None or not cell.isprintable() or not cell.strip()
 
 
-def label_set(values):
-    """Distinct non-blank values."""
+def distinct_labels(values):
+    """Distinct non-blank values (as a set)."""
     return {v for v in values if not _is_blank(v)}
 
 
@@ -21,25 +21,24 @@ def is_numeric(labels):
         return False
 
 
-def preview_csv(path):
+def preview_csv(path, limit=100):
     """One dict per column: header, values, is_numeric, is_binary, and
-    distinct_labels (the ≤2 distinct labels, or None when there are more)."""
+    distinct_labels (the ≤2 distinct labels, or None when there are more).
+    """
     with open(path, 'r', encoding='utf-8-sig', newline='') as f:
         reader = csv.reader(f)
         headers = next(reader, [])
         rows = list(reader)
     columns = []
     for idx, header in enumerate(headers):
-        values = [row[idx] if idx < len(row) else '' for row in rows]
-        labels = label_set(values)
-        column = {
+        label_set = distinct_labels(row[idx] if idx < len(row) else '' for row in rows)
+        columns.append({
             'header': header,
-            'values': values,
-            'is_numeric': is_numeric(labels),
-            'is_binary': len(labels) == 2,
-            'distinct_labels': sorted(labels) if len(labels) <= 2 else None
-        }
-        columns.append(column)
+            'values': [row[idx] if idx < len(row) else '' for row in rows[:limit]],
+            'is_numeric': is_numeric(label_set),
+            'is_binary': len(label_set) == 2,
+            'distinct_labels': sorted(label_set) if len(label_set) <= 2 else None
+        })
     return columns
 
 

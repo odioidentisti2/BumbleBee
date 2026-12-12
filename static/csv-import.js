@@ -1,7 +1,6 @@
 (function (global) {
   "use strict";
 
-  const MAX_ROWS = 100;
   const TAB_ORDER = ["smiles", "target", "id"];
   const TAB_PLACEHOLDER = ">  Click header";
   const REQUIRED_BY_ROLE = {
@@ -65,6 +64,7 @@
       role: role === "test" ? "test" : "train",
       file: null,
       columns: [],
+      limit: 0,
       fields: { smiles: null, target: null, id: null },
       activeTab: "smiles",
       isBinary: null,     // null: no target column, or a target error
@@ -143,8 +143,7 @@
       })
       .join("")}</tr>`;
 
-    const totalRows = state.columns.length ? state.columns[0].values.length : 0;
-    const shown = Math.min(totalRows, MAX_ROWS);
+    const shown = state.columns.length ? state.columns[0].values.length : 0;
     let body = "";
     for (let r = 0; r < shown; r += 1) {
       body += `<tr>${state.columns
@@ -152,7 +151,8 @@
         .join("")}</tr>`;
     }
 
-    dom.tbody.innerHTML = totalRows > shown
+    // Backend caps `values` at `limit`; a full page means there may be more.
+    dom.tbody.innerHTML = state.limit && shown >= state.limit
       ? `${body}<tr class="csv-import-more"><td colspan="${state.columns.length}">. . .</td></tr>`
       : body;
   }
@@ -320,7 +320,7 @@
       state = createState(role);
       state.file = file;
 
-      let columns;
+      let columns, limit;
       try {
         const response = await fetch("/api/csv/preview", {
           method: "POST",
@@ -331,7 +331,7 @@
           const result = await response.json().catch(() => ({}));
           throw new Error(result.detail || "Could not read the CSV file.");
         }
-        ({ columns } = await response.json());
+        ({ columns, limit } = await response.json());
       } catch (error) {
         if (global.showError) global.showError(error.message);
         else console.error(error);
@@ -339,6 +339,7 @@
       }
 
       state.columns = columns;
+      state.limit = limit;
       dom.title.textContent = `Preview: ${file.name}`;
       render(state, dom);
       open();

@@ -3,15 +3,13 @@ from torch_geometric.data import Data, Dataset as PyGDataset
 from torch_geometric.loader import  DataLoader
 from rdkit import Chem
 from rdkit.Chem.SaltRemover import SaltRemover
+
 import reproducibility
+import input_data
 
-import math
-
-from dataclasses import dataclass
-
+# Logging
 from rdkit import RDLogger
 RDLogger.DisableLog('rdApp.*')  # Disable warnings
-
 from logging_config import getLogger
 logger = getLogger(__name__)
 
@@ -107,7 +105,6 @@ def smiles2graph(smiles):
         for src, dst in edge_index.T
     ], dtype=torch.float)
     return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr, mol=mol)
-    ## DO I NEED TO KEEP mol? IT IS USED IN THE EXPLAINER ONLY
 
 
 class _Dataset(PyGDataset):
@@ -115,38 +112,25 @@ class _Dataset(PyGDataset):
         super().__init__()
         self.generator = reproducibility.torch_generator()
         self.graphs = []
-        self.is_numeric = False
-        self.is_binary = False
-        self.label_set = set()
+        self.label_set = input_data.distinct_labels(labels)
+        self.is_binary = (len(self.label_set) == 2)
+        self.is_numeric = input_data.is_numeric(labels)
         
-        nan_found = False
-        for i, smiles in enumerate(smiles):
-            g = smiles2graph(smiles)
+        for i, smi in enumerate(smiles):
+            g = smiles2graph(smi)
 
             # Sanity check: structure
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.info(f"[invalid SMILES] Discarded: {smiles}")
+                logger.info(f"[invalid SMILES] Discarded: {smi}")
                 continue
 
             # Finalizing graph
-            g.smiles = smiles
+            g.smiles = smi
             if labels: g.label = labels[i]
             if ids: g.id = ids[i]
             self.graphs.append(g)
-
-            # Labels
-            if labels:
-                self.label_set.add(g.label)
-                if not nan_found:
-                    try:
-                        nan_found = not math.isfinite(float(g.label))
-                    except(TypeError, ValueError):
-                        nan_found = True
-
-        self.is_numeric = bool(labels) and not nan_found    
-        self.is_binary = (len(self.label_set) == 2)
 
         if not self.graphs:
             raise ValueError("No valid structures. Check input file.")

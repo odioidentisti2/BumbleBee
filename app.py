@@ -213,12 +213,14 @@ def run_testing(body: dict):
 
 @app.post("/api/csv/preview")
 def csv_preview(body: dict):
+    limit = 100
     try:
         path = bumblebee.get_path(body["file_name"])
-        columns = input_data.preview_csv(path)
+        columns = input_data.preview_csv(path, limit)
     except Exception as exc:
         show_exception(exc)
-    return {"columns": columns}
+    return {"columns": columns,
+            'limit' : limit}
 
 
 # Output console
