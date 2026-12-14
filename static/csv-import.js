@@ -180,7 +180,6 @@
     const showMap = !isError && state.role === "train" && (isBinary || isRegression);
     dom.map.classList.toggle("is-visible", showMap);
     dom.map.classList.toggle("is-regression", showMap && isRegression);
-    dom.map.classList.toggle("is-mirrored", showMap && isBinary && state.flip_colors);
     dom.map.classList.toggle("is-gradient-flipped", showMap && isRegression && state.flip_colors);
     dom.mapToggle.disabled = !showMap;
     dom.mapToggle.checked = showMap && state.flip_colors;

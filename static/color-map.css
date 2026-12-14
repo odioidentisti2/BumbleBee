@@ -57,26 +57,9 @@
   justify-self: start;
   text-align: left;
 }
-.csv-import-map.is-mirrored [data-map="zero"] {
-  grid-column: 5;
-  justify-self: start;
-  text-align: left;
-}
-.csv-import-map.is-mirrored [data-map-bit="zero"] {
-  grid-column: 4;
-}
-.csv-import-map.is-mirrored [data-map-bit="one"] {
-  grid-column: 2;
-}
-.csv-import-map.is-mirrored [data-map="one"] {
-  grid-column: 1;
-  justify-self: end;
-  text-align: right;
-}
 .csv-import-map.is-regression [data-map-bit] {
   display: none;
 }
-.csv-import-map.is-mirrored .csv-import-map-gradient,
 .csv-import-map.is-gradient-flipped .csv-import-map-gradient {
   background: linear-gradient(90deg, var(--csv-map-high) 0%, var(--csv-map-mid) 50%, var(--csv-map-low) 100%);
 }
