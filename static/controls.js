@@ -62,6 +62,7 @@ fileInput.addEventListener("change", () => {
 
 runButton.addEventListener("click", async () => {
   if (!datasetInfo) return;
+  runButton.disabled = true;
 
   setRunning(true);
   clearConsole();
