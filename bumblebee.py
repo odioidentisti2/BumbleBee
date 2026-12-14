@@ -245,7 +245,7 @@ def _main_loop(dataset_info, model_name=None):
         # trainer.eval(model, trainingset, flag="Train")
 
         ### Save model
-        # model_name = "T4_MUTA_HINGE(-1,1)_100e.pt"
+        model_name = "T4_MUTA_100e.pt"
         # save(model, model_name)
         # model = load(model_name)
 
