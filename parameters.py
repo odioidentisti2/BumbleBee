@@ -1,9 +1,9 @@
 from pprint import pformat
 
 
-# print("DEBUG: OPTIMAL BATCH SIZE = 2")  # DEBUG
-# OPTIMAL_BATCH_SIZE = {'cpu': 2, 'cuda': 2}  # DEBUG
 OPTIMAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # For speed/memory tradeoff (DON'T USE FOR TRAINING)
+EXPLAIN_BATCH_SIZE = 8
+
 
 reproducibility_params = {
     'RAND_SEED': 42,

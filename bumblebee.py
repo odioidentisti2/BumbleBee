@@ -210,6 +210,7 @@ def GUI_explain(model: _Model, testset: Testset):
     for explanations in zip(*streams):
         payload = {}
         for e, (graph, attributions) in zip(model.explainers, explanations):
+            e.summary(graph, attributions, testset.logits[graph.idx])  # DEBUG
             payload[e.name] = {
                 "image": "data:image/png;base64," + base64.b64encode(
                     e.depict(graph, attributions)).decode(),

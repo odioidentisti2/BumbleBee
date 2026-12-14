@@ -1,6 +1,6 @@
 import torch
 
-from parameters import OPTIMAL_BATCH_SIZE
+from parameters import EXPLAIN_BATCH_SIZE
 from graphic import depict as draw_molecule
 
 from abc import ABC, abstractmethod
@@ -57,7 +57,7 @@ class Explainer(ABC):
     def explain(self, model, dataset):
         device = next(model.parameters()).device
         model.eval()
-        loader = dataset.get_loader(OPTIMAL_BATCH_SIZE[device.type], is_train=False)
+        loader = dataset.get_loader(EXPLAIN_BATCH_SIZE, is_train=False)
         for batch in loader:
             batch = batch.to(device)
             batch_attributions = self.attributions(model, batch.clone())
@@ -83,8 +83,8 @@ def scaled_summary(weights, transformed, title="WEIGHTS (scaled):"):
     """Per-edge raw vs. scaled weights, plus the sum (pairs with weight_summary)."""
     raw, scaled = weights.tolist(), transformed.tolist()
     lines = [title]
-    lines.extend(f"Edge {i}: {t:.2f} <- {w:.2f}" for i, (w, t) in enumerate(zip(raw, scaled)))
-    lines.append(f"Sum: {sum(scaled):.2f}")
+    lines.extend(f"Edge {i}: {w:.2f} -> {t:.2f}" for i, (w, t) in enumerate(zip(raw, scaled)))
+    lines.append(f"Sum: {sum(raw):.2f}")
     return '\n' + '\n'.join(lines) + '\n'
 
 # The two directions of each bond are summed into a single per-edge weight

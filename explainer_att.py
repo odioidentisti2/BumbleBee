@@ -16,9 +16,10 @@ class AttentionExplainer(Explainer):
         top = calibration_data['attn_factor_mean'] + calibration_data['attn_factor_std']
         self.shift = -1  # shift so that average attention is at 0
         self.factor = 1 / (top + self.shift)  # scale so that top attention is at 1
-        
-        logger.debug(f"ATT top: {top:.2f}")
-        logger.debug(f"ATT factor: {self.factor:.2f}")
+
+        logger.debug("\nCALIBRATION (Attention)")
+        logger.debug(f"top: {top:.2f}")
+        logger.debug(f"factor: {self.factor:.2f}")
 
     def _attributions(self, model, batch):
         model.track_attention()

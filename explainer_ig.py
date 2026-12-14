@@ -16,8 +16,10 @@ class IGExplainer(Explainer):
         top = calibration_data['logit_std']  # using PREDICTION std (not actual target)
         self.factor = 1 / (top + self.shift)
         self.baseline = None
-        logger.debug(f"IG top: {top:.2f}")
-        logger.debug(f"IG factor: {self.factor:.2f}")
+
+        logger.debug("\nCALIBRATION (IG)")
+        logger.debug(f"top: {top:.2f}")
+        logger.debug(f"factor: {self.factor:.2f}")
 
     def _attributions(self, model, batch, steps=100):
         edge_feat = model.get_features(batch)   
@@ -43,13 +45,13 @@ class IGExplainer(Explainer):
         attributions = (edge_feat - baseline) * integrated_grads
 
         # DEBUG: Sanity checks
-        logger.debug(f"\nBATCH BASELINES: {batch_baseline}") 
         if batch_baseline.shape[0] > 1:
             assert batch_baseline.std() < 1e-4, "Baseline predictions are not constant!"
         if self.baseline is not None:
             assert torch.abs(batch_baseline.mean() - self.baseline) < 1e-4, "Baseline predictions differ from previous graphs!"
         else:
             self.baseline = batch_baseline.mean().item()
+        logger.debug(f"\nBASELINE: {self.baseline}") 
 
         # Process each graph in the batch
         # feat_importance_list = []

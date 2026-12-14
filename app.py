@@ -16,6 +16,7 @@ from typing import NoReturn
 
 import bumblebee
 import input_data
+from parameters import EXPLAIN_BATCH_SIZE
 
 
 from pathlib import Path
@@ -90,7 +91,6 @@ session = AppSession()
 
 
 DEVICE_NAME = bumblebee.init_device()
-EXPLAIN_PAGE = 5  # molecules rendered per page
 explain_lock = threading.Lock()  # a generator cannot be resumed from two threads
 
 
@@ -153,7 +153,7 @@ def _legend(model, shown) -> dict:
 
 def _explainer_page(request: Request):
     with explain_lock:
-        for payload in islice(session.stream, EXPLAIN_PAGE):
+        for payload in islice(session.stream, EXPLAIN_BATCH_SIZE):
             for name, block in payload.items():
                 session.shown.setdefault(name, []).append(block)
     return templates.TemplateResponse(
