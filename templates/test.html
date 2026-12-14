@@ -9,8 +9,6 @@
   <link rel="stylesheet" href="/static/color-map.css">
   <link rel="stylesheet" href="/static/csv-import.css">
   <!-- <link rel="stylesheet" href="/static/split-transition.css"> -->
-  <script src="/static/vendor/htmx.min.js" defer></script>
-  <script src="/static/vendor/sse.min.js" defer></script>
 </head>
 
 {% set page = "test" %}
@@ -32,7 +30,8 @@
       {% include "controls.html" %}
     </section>
     <section class="panel console">
-      {% include "console.html" %}
+      <div class="console-prompt"></div>
+      <pre class="console-log"></pre>
     </section>
   </main>
 

@@ -1,5 +1,4 @@
 import asyncio
-import html
 import logging
 import threading
 from contextlib import asynccontextmanager
@@ -230,7 +229,7 @@ async def stream_logs():
         while True:
             message = await log_queue.get()
             for line in message.splitlines() or [""]:
-                yield f"data: {html.escape(line)}\ndata: \n\n"
+                yield f"data: {line}\ndata: \n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 

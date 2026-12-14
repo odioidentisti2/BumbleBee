@@ -1,4 +1,23 @@
 const promptNode = document.querySelector(".console-prompt");
+const logNode = document.querySelector(".console-log");
+
+
+// Stream INFO logs from the server
+const logSource = new EventSource("/api/logs");
+logSource.addEventListener("message", (event) => {
+  logNode.appendChild(document.createTextNode(event.data));
+  logNode.scrollTop = logNode.scrollHeight;
+});
+
+
+function appendLogDivider() {
+  if (!logNode.childNodes.length) return;
+  if (logNode.lastChild.classList?.contains("console-log-divider")) return;
+  const divider = document.createElement("span");
+  divider.className = "console-log-divider";
+  logNode.appendChild(divider);
+  logNode.scrollTop = logNode.scrollHeight;
+}
 
 
 // Helper for console feedback (blink and <br>)
@@ -24,6 +43,7 @@ function appendLine(parts, blankBefore = false) {
 
 function refreshConsole({ dataset = null, model = null } = {}) {
   promptNode.textContent = "";
+  appendLogDivider();
 
   const page = document.body.dataset.page;
 

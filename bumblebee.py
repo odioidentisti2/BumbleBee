@@ -91,7 +91,7 @@ def load(model_name: str) -> _Model:
     flip_colors = ckpt['flip_colors']
     model.set_explainers(EXPLAINERS, flip_colors)
     task = 'binary classification' if model.is_binary else 'regression'
-    logger.info(f"\nLoaded {task} model: {model_name}")
+    logger.info(f"\nLoaded model: {model_name} ({task})")
     return model
 
 
