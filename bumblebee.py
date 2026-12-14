@@ -84,12 +84,11 @@ def save(model: _Model, model_name: str,) -> None:
 def load(model_name: str) -> _Model:
     path = get_path(model_name)
     ckpt = torch.load(path, map_location=DEVICE)
-    legacy = 'binary_map' not in ckpt  # old ckpts store task/tox_map
-    binary_map = ckpt['binary_map'] if not legacy else ckpt.get('tox_map')
+    binary_map = ckpt['binary_map']
     model = _Model(DEVICE, binary_map)
     model.load_state_dict(ckpt['state_dict'])
     model.calibration_data = ckpt['calibration']
-    flip_colors = ckpt['flip_colors'] if not legacy else False
+    flip_colors = ckpt['flip_colors']
     model.set_explainers(EXPLAINERS, flip_colors)
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded {task} model: {model_name}")
