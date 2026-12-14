@@ -132,22 +132,20 @@ def explain(request: Request):
     return _explainer_page(request)
 
 
-def _legend(model, shown) -> dict:
-    """Colour-map legend for the explainer page (IG only, for now)."""
-    binary_map = getattr(model, "binary_map", None)
-    if binary_map:
-        low = next((k for k, v in binary_map.items() if v == -1), "")
-        high = next((k for k, v in binary_map.items() if v == 1), "")
-        return {"is_binary": True, "low_label": low, "high_label": high, "mid": "0", "flipped": False}
-    blocks = shown.get("Integrated Gradients") or []
-    baseline = blocks[0].get("baseline") if blocks else None
-    return {
-        "is_binary": False,
+def _legend(model) -> dict:
+    """Colour-map legend for the explainer."""
+    legend = {
+        "is_binary": model.is_binary,
         "low_label": "-",
         "high_label": "+",
-        "mid": "--" if baseline is None else f"{baseline:.2f}",
         "flipped": model.flip_colors,
     }
+    if model.is_binary:
+        legend['low_label'] = min(model.binary_map, key=model.binary_map.get)
+        legend['high_label'] = max(model.binary_map, key=model.binary_map.get)
+        legend['low_value'] = min(model.binary_map.values())
+        legend['high_value'] = max(model.binary_map.values())
+    return legend
 
 
 def _explainer_page(request: Request):
@@ -155,12 +153,15 @@ def _explainer_page(request: Request):
         for payload in islice(session.stream, EXPLAIN_BATCH_SIZE):
             for name, block in payload.items():
                 session.shown.setdefault(name, []).append(block)
+    e_properties = {k: v for e in session.model.explainers \
+                  for k, v in e.properties().items()}
     return templates.TemplateResponse(
         "explainer.html",
         {"request": request,
          "device": DEVICE_NAME,
          "explanations": session.shown,
-         "legend": _legend(session.model, session.shown)},
+         "legend": _legend(session.model),
+         "baseline": e_properties["baseline"]},
     )
 
 

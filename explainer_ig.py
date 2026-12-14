@@ -78,7 +78,7 @@ class IGExplainer(Explainer):
             # atom_bond_importance_list.append(torch.cat([atom_importance, bond_importance]))
         return edge_importance_list  #, feat_importance_list, atom_bond_importance_list
 
-    def extras(self):
+    def properties(self):
         return {"baseline": self.baseline}
 
     def _summary(self, weights):

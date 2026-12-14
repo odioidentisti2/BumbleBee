@@ -29,15 +29,19 @@
            id="explainer-legend" hidden>
         <div class="csv-import-map-bar">
           <span class="csv-import-map-label" data-map="zero">{{ legend.low_label }}</span>
-          <span class="csv-import-map-bit" data-map-bit="zero">-1</span>
+          {% if legend.is_binary %}
+            <span class="csv-import-map-bit" data-map-bit="zero">{{ "%+d" | format(legend.low_value) if legend.low_value != 0 else 0 }}</span>
+          {% endif %}
           <span class="explainer-legend-axis">
             <span class="explainer-legend-neutral">neutral</span>
             <span class="csv-import-map-gradient">
               <span class="explainer-legend-notch" aria-hidden="true"></span>
             </span>
-            <span class="explainer-legend-mid">{{ legend.mid }}</span>
+            <span class="explainer-legend-mid">{{ "%.1f" | format(baseline) }}</span>
           </span>
-          <span class="csv-import-map-bit" data-map-bit="one">+1</span>
+          {% if legend.is_binary %}
+            <span class="csv-import-map-bit" data-map-bit="one">{{ "%+d" | format(legend.high_value) if legend.high_value != 0 else 0 }}</span>
+          {% endif %}
           <span class="csv-import-map-label" data-map="one">{{ legend.high_label }}</span>
         </div>
       </div>
@@ -75,20 +79,19 @@
                     <th class="tree-cell">sum</th>
                     <td class="value" data-role="sum"></td>
                   </tr>
-                  {% set baseline = molecule.get("baseline") %}
-                  {% if baseline is not none %}
-                  <tr>
-                    <th class="tree-cell">+ baseline (neutral)</th>
-                    <td class="value" data-baseline="{{ baseline }}">{{ "%.2f" | format(baseline) }}</td>
-                  </tr>
-                  <tr>
-                    <th class="tree-cell">= TOTAL</th>
-                    <td class="value" data-role="total"></td>
-                  </tr>
+                  {% if key == "Integrated Gradients" %}
+                    <tr>
+                      <th class="tree-cell">+ baseline (neutral)</th>
+                      <td class="value" data-baseline="{{ baseline }}">{{ "%.2f" | format(baseline) }}</td>
+                    </tr>
+                    <tr>
+                      <th class="tree-cell">= TOTAL</th>
+                      <td class="value" data-role="total"></td>
+                    </tr>
                   {% endif %}
                 </tfoot>
-              </table>
-            </div>
+               </table>
+             </div>
           </section>
         </div>
       </div>

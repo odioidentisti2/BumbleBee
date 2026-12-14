@@ -31,10 +31,10 @@ class Explainer(ABC):
     def _attributions(self, model, batch):
         """Return a list of DIRECTIONAL edge attribution tensors for the batch."""
 
-    def extras(self):
-        """Return a dict of extra info."""
+    def properties(self):
+        """Return a dict of properties."""
         return {}
-    
+
     def summary(self, graph, weights, prediction):
         """Log the explanation of one molecule."""
         logger.debug(f"{self.name.upper()} EXPLANATION", highlight=True)

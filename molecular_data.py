@@ -140,7 +140,7 @@ class _Dataset(PyGDataset):
             if binary_map:
                 assert self.label_set.issubset(binary_map)
                 number = binary_map[g.label]
-                g.target_str = f"{number:+}"  # binary: signed numerical target label
+                g.target_str = f"{number:+}" if number != 0 else "0"  # binary: signed numerical target label
             else:
                 assert self.is_numeric
                 number = float(g.label)

@@ -30,7 +30,7 @@ logger = getLogger(__name__)
 
 # Global
 DEVICE = None  # To be initalized by main or GUI
-EXPLAINERS = (AttentionExplainer, IGExplainer)
+EXPLAINERS = (IGExplainer, AttentionExplainer)
 
 
 def init_device() -> str:
@@ -214,7 +214,6 @@ def GUI_explain(model: _Model, testset: Testset):
                 "image": "data:image/png;base64," + base64.b64encode(
                     e.depict(graph, attributions)).decode(),
                 "prediction": testset.logits[graph.idx],
-                **e.extras(),
                 "edges": [{"name": f"edge{bond_index}", "weight": float(weight)}
                             for bond_index, weight in enumerate(attributions.tolist())],
             }
