@@ -79,7 +79,7 @@ def weight_summary(weights, print_mean=False, title="WEIGHTS:"):
     lines.extend([f"Weight sum: {weights.sum():.2f}"])
     return '\n' + '\n'.join(lines) + '\n'
 
-def scaled_summary(weights, transformed, title="WEIGHTS (scaled):"):
+def scaled_summary(weights, transformed, title="WEIGHTS -> (scaled):"):
     """Per-edge raw vs. scaled weights, plus the sum (pairs with weight_summary)."""
     raw, scaled = weights.tolist(), transformed.tolist()
     lines = [title]
