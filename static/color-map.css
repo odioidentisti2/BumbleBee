@@ -57,9 +57,6 @@
   justify-self: start;
   text-align: left;
 }
-.csv-import-map.is-regression [data-map-bit] {
-  display: none;
-}
 .csv-import-map.is-gradient-flipped .csv-import-map-gradient {
   background: linear-gradient(90deg, var(--csv-map-high) 0%, var(--csv-map-mid) 50%, var(--csv-map-low) 100%);
 }

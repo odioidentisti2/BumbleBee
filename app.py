@@ -132,20 +132,14 @@ def explain(request: Request):
     return _explainer_page(request)
 
 
-def _legend(model) -> dict:
-    """Colour-map legend for the explainer."""
-    legend = {
-        "is_binary": model.is_binary,
-        "low_label": "-",
-        "high_label": "+",
-        "flipped": model.flip_colors,
-    }
-    if model.is_binary:
-        legend['low_label'] = min(model.binary_map, key=model.binary_map.get)
-        legend['high_label'] = max(model.binary_map, key=model.binary_map.get)
-        legend['low_value'] = min(model.binary_map.values())
-        legend['high_value'] = max(model.binary_map.values())
-    return legend
+def legend(binary_map=None, flipped=False) -> dict:
+    """Colour-map legend: labels and values at the low and high ends."""
+    if not binary_map:
+        return {"is_binary": False, "low_label": "-", "high_label": "+", "flipped": flipped}
+    low, high = sorted(binary_map, key=binary_map.get)
+    return {"is_binary": True, "low_label": low, "high_label": high,
+            "low_value": binary_map[low], "high_value": binary_map[high],
+            "flipped": flipped}
 
 
 def _explainer_page(request: Request):
@@ -160,7 +154,7 @@ def _explainer_page(request: Request):
         {"request": request,
          "device": DEVICE_NAME,
          "explanations": session.shown,
-         "legend": _legend(session.model),
+         "legend": legend(session.model.binary_map, session.model.flip_colors),
          "baseline": e_properties["baseline"]},
     )
 
@@ -217,6 +211,10 @@ def csv_preview(body: dict):
     try:
         path = bumblebee.get_path(body["file_name"])
         columns = input_data.preview_csv(path, limit)
+        for col in columns:
+            if col['is_binary']:
+                low, high = col['distinct_labels']
+                col['legend'] = legend({low: -1, high: 1})
     except Exception as exc:
         show_exception(exc)
     return {"columns": columns,

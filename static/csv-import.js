@@ -18,12 +18,16 @@
       .replace(/'/g, "&#39;");
   }
 
+  function signedInt(value) {
+    return value === 0 ? "0" : value > 0 ? `+${value}` : `${value}`;
+  }
+
   // ---------- Derivation ----------
   // The backend classifies every column; we only read those flags here.
   function refreshTarget(state) {
     state.flip_colors = false;  // target changed: back to the default orientation
     state.isBinary = null;
-    state.classes = null;
+    state.legend = null;
     state.targetError = null;
     if (state.fields.target == null) return;
 
@@ -31,7 +35,7 @@
     if (!col) return;
     if (col.is_binary) {
       state.isBinary = true;
-      state.classes = col.distinct_labels;
+      state.legend = col.legend;
       return;
     }
     if (col.is_numeric) {
@@ -49,9 +53,11 @@
   }
 
   function binaryMap(state) {
-    if (state.role !== "train" || !state.isBinary || !state.classes) return null;
-    const [a, b] = state.classes;
-    return { [state.flip_colors ? b : a]: -1, [state.flip_colors ? a : b]: 1 };
+    if (state.role !== "train" || !state.isBinary || !state.legend) return null;
+    const { low_label, high_label, low_value, high_value } = state.legend;
+    return state.flip_colors
+      ? { [high_label]: low_value, [low_label]: high_value }
+      : { [low_label]: low_value, [high_label]: high_value };
   }
 
   function flippedFlag(state) {
@@ -69,7 +75,7 @@
       activeTab: "smiles",
       isBinary: null,     // null: no target column, or a target error
       targetError: null,
-      classes: null,      // the two labels, sorted, when binary
+      legend: null,       // legend for the selected binary target
       flip_colors: false,
     };
   }
@@ -120,6 +126,8 @@
       map: overlay.querySelector(".csv-import-map"),
       mapZero: overlay.querySelector('[data-map="zero"]'),
       mapOne: overlay.querySelector('[data-map="one"]'),
+      mapBitZero: overlay.querySelector('[data-map-bit="zero"]'),
+      mapBitOne: overlay.querySelector('[data-map-bit="one"]'),
       mapToggle: overlay.querySelector(".csv-import-map-toggle"),
       ok: overlay.querySelector(".csv-import-ok"),
     };
@@ -166,7 +174,7 @@
     }
 
     const isError = Boolean(state.targetError);
-    const isBinary = state.isBinary === true && Boolean(state.classes);
+    const isBinary = state.isBinary === true && Boolean(state.legend);
     const isRegression = state.isBinary === false;
     dom.taskValue.textContent = isError
       ? state.targetError
@@ -183,10 +191,13 @@
     dom.map.classList.toggle("is-gradient-flipped", showMap && isRegression && state.flip_colors);
     dom.mapToggle.disabled = !showMap;
     dom.mapToggle.checked = showMap && state.flip_colors;
+    dom.mapBitZero.hidden = dom.mapBitOne.hidden = !isBinary;
     if (isBinary) {
-      const [a, b] = state.classes;
-      dom.mapZero.textContent = `"${state.flip_colors ? b : a}"`;
-      dom.mapOne.textContent = `"${state.flip_colors ? a : b}"`;
+      const { low_label, high_label, low_value, high_value } = state.legend;
+      dom.mapZero.textContent = `"${state.flip_colors ? high_label : low_label}"`;
+      dom.mapOne.textContent = `"${state.flip_colors ? low_label : high_label}"`;
+      dom.mapBitZero.textContent = signedInt(low_value);
+      dom.mapBitOne.textContent = signedInt(high_value);
     } else if (isRegression) {
       dom.mapZero.textContent = "-";
       dom.mapOne.textContent = "+";
