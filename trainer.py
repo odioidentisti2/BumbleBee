@@ -13,7 +13,8 @@ class Trainer:
     def __init__(self, binary_map=None):
         self.optim = None
         if binary_map:
-            self.criterion = BinaryHingeLoss()
+            low, high = sorted(binary_map.values())
+            self.criterion = BinaryHingeLoss(low, high)
             self.tracker = AccuracyTracker(binary_map)
         else:  # regression
             self.criterion = torch.nn.MSELoss()  # Mean Squared Error
@@ -162,12 +163,18 @@ class EarlyStop:
             model.load_state_dict(self.best_state)
 
 
-# Custom Hinge that handles target = 0 for baseline injection
+# Custom Hinge that handles the injected neutral target (midpoint of the binary values)
 class BinaryHingeLoss(torch.nn.Module):
+    def __init__(self, low, high):
+        super().__init__()
+        self.mid = (low + high) / 2
+        self.half = (high - low) / 2
+
     def forward(self, pred, target):
-        injected = (target == 0)  # injected samples mask (target = 0)
-        hinge_loss = torch.clamp(1 - target * pred, min=0) 
-        neutral_loss = pred.abs()  # pull injected samples toward the boundary 0
+        injected = (target == self.mid)
+        hinge_loss = torch.clamp(
+            self.half - (target - self.mid) * (pred - self.mid) / self.half, min=0)
+        neutral_loss = (pred - self.mid).abs()
         return torch.where(injected, neutral_loss, hinge_loss).mean()
 
 # # Custom Hinge in the {0,1} space (not {-1,+1})

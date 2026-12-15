@@ -63,11 +63,14 @@ class AccuracyTracker(MetricTracker):
     def __init__(self, binary_map):
         super().__init__()
         self.target_to_label = {v: k for k, v in binary_map.items()}  # value → class name
+        low, high = sorted(self.target_to_label)
+        self.low_label, self.high_label = self.target_to_label[low], self.target_to_label[high]
+        self.mid = (low + high) / 2
         # self.values['labels'] = []  # DEBUG
         # self.values['predictions'] = []  # DEBUG
 
     def logit_to_label(self, value):
-        return self.target_to_label[min(self.target_to_label, key=lambda v: abs(v - value))]
+        return self.high_label if value > self.mid else self.low_label
     
     def update(self, logits, targets):
         super().update(logits, targets)

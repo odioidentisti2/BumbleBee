@@ -1,8 +1,10 @@
+from parameters import BINARY_VALUES
+
 # Mutagenicity
 muta = {
     'train' : 'MUTA_train.csv',
     'test' : 'MUTA_test.csv',
-    'binary_map' : {'Mutagenic': 1, 'NON-Mutagenic': -1},
+    'binary_map' : {'Mutagenic': BINARY_VALUES[1], 'NON-Mutagenic': BINARY_VALUES[0]},
     'flip_colors' : False,
     'csv_headers' : {
         'smiles': 'SMILES',

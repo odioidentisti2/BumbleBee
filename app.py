@@ -15,7 +15,7 @@ from typing import NoReturn
 
 import bumblebee
 import input_data
-from parameters import EXPLAIN_BATCH_SIZE
+from parameters import EXPLAIN_BATCH_SIZE, BINARY_VALUES
 
 
 from pathlib import Path
@@ -214,7 +214,7 @@ def csv_preview(body: dict):
         for col in columns:
             if col['is_binary']:
                 low, high = col['distinct_labels']
-                col['legend'] = legend({low: -1, high: 1})
+                col['legend'] = legend({low: BINARY_VALUES[0], high: BINARY_VALUES[1]})
     except Exception as exc:
         show_exception(exc)
     return {"columns": columns,

@@ -3,6 +3,7 @@ from pprint import pformat
 
 OPTIMAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # For speed/memory tradeoff (DON'T USE FOR TRAINING)
 EXPLAIN_BATCH_SIZE = 8
+BINARY_VALUES = (-1, 1)  # (low, high) target values for binary classification
 
 
 reproducibility_params = {
