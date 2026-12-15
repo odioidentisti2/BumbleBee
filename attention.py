@@ -57,7 +57,7 @@ class MultiHeadAttention(nn.Module):
         attn_weights = F.softmax(attn_scores, dim=-1)  # [batch_size, num_heads, num_seeds, num_tokens]
         # attn_weights = torch.nan_to_num(attn_weights, nan=0.0)  # fix NaN
 
-        # # DROPOUT (to be used in eval mode only)
+        # # DROPOUT (tracked attention used only in eval mode, safe to remove dropout)
         # if self.training and self.dropout > 0:
         #     attn_weights = F.dropout(attn_weights, p=self.dropout)
     

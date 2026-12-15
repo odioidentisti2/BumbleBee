@@ -68,7 +68,7 @@ class ESA(nn.Module):
             - 'M': Masked self-attention layer.
             - 'P': PMA (Pooling by Multihead Attention) decoder layer.
             The string must contain exactly one 'P' layer. 'S' and 'M' layers can be arranged 
-            in any order before 'P'. After 'P', only 'S' layers are allowed.
+            in any order before 'P'. After 'P', only 'S' layers are allowed, and used only if PMA seeds > 1
         mlp_expansion (int): Expansion factor for MLP hidden dimensions.
 
     Attributes:
@@ -94,7 +94,7 @@ class ESA(nn.Module):
         self.decoder = nn.ModuleList()
         self.decoder.append(TransformerBlock(hidden_dim, 'P', mlp_expansion))
         for layer_type in dec_layers:
-            # Layers after P make sense only if PMA seeds (k) > 1) !!!!!!!!!!!!!!!!!
+            # Layers after P make sense only if PMA seeds (k) > 1 !!! (but they don't differentiate...)
             assert layer_type == 'S'
             self.decoder.append(TransformerBlock(hidden_dim, layer_type, mlp_expansion))
         # self.decoder_linear = nn.Linear(hidden_dim, hidden_dim, bias=True)  # no need since graph_dim = hidden_dim?
@@ -128,7 +128,7 @@ class ESA(nn.Module):
 
 
 
-
+        # SEEDS diversity
         # # Get top-5 attended edges for each seed
         # top_edges_per_seed = self.decoder[index].attn_weights[0, :, :].topk(5, dim=-1).indices  # [num_seeds, 5]
         # print("\nTop-5 edge indices per seed:")

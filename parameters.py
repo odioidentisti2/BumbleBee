@@ -22,7 +22,7 @@ train_params = {
 
 
 model_params = {
-    'layer_types': ['M', 'M', 'M', 'P'],
+    'layer_types': ['M', 'M', 'M', 'P'],  # layers after P only if PMA seeds > 1
     'in_out_mlp': 128,
     'hidden_dim': 128,
     'mlp_expansion': 2,
