@@ -21,7 +21,7 @@ from pprint import pformat
 
 # CLI
 import datasets
-from parameters import parameter_summary
+from parameters import train_params, parameter_summary
 
 # Log
 from logging_config import getLogger
@@ -147,14 +147,13 @@ def compatibility_check(train_or_model: Trainingset | Model, test: Testset):
     return False
 
     
-def train(model: Model, trainingset: Trainingset, val_set: Testset | None = None): 
+def train(trainer: Trainer, model: Model, 
+          trainingset: Trainingset, val_set: Testset | None = None):
        
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
     configure_reproducibility(model.device, deterministic=trainingset.is_binary)
     logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
-
-    trainer = Trainer(model.binary_map)
 
     ### Sanity check
     if val_set and not compatibility_check(trainingset, val_set):
@@ -178,8 +177,6 @@ def train(model: Model, trainingset: Trainingset, val_set: Testset | None = None
 
     # DEBUG
     # save(model, "model.pt")
-
-    return model
 
 
 def test(testset: Testset, model: Model) -> None:   
@@ -225,8 +222,6 @@ def _main_loop(dataset_info, model_name=None):
         device = get_device()
         logger.info(f"DEVICE: {device}")
 
-        model = Model(device, binary_map, flip_colors)
-
         ### Training set
         trainingset = load_dataset(train_name, csv_headers, kind="Training")
 
@@ -235,7 +230,9 @@ def _main_loop(dataset_info, model_name=None):
         # validation_set = load_dataset(test_info, csv_headers, kind="Validation")
 
         ### Train model
-        train(model, trainingset, val_set=None)
+        model = Model(device, binary_map, flip_colors)
+        trainer = Trainer(model.binary_map, **train_params)
+        train(trainer, model, trainingset, val_set=None)
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")

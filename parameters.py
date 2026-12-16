@@ -12,9 +12,10 @@ reproducibility_params = {
 }
 
 train_params = {
-    'train_batch_size': 32,
     'lr': 1e-4,
-    'max_steps': 10**5,
+    'batch_size': 32,
+    'epochs': 100,
+    'max_steps': 5**4,
     # 'weight_decay': 1e-5,
     # 'inject': True,  # Enabled by default, otherwise models with/without are inconsistent
     'early_stop': False,

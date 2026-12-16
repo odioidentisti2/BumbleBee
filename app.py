@@ -178,8 +178,9 @@ def run_training(body: dict):
         model = bumblebee.Model(DEVICE,
             binary_map=dataset_info["binary_map"],
             flip_colors=dataset_info["flip_colors"],
-            )        
-        bumblebee.train(model, trainingset)
+            )
+        trainer = bumblebee.Trainer(model.binary_map)
+        bumblebee.train(trainer, model, trainingset)
     except Exception as exc:
         show_exception(exc)
     session.model = model
