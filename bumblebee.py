@@ -176,7 +176,7 @@ def train(trainer: Trainer, model: Model,
     logger.info("\nTraining completed.")
 
     # DEBUG
-    # save(model, "model.pt")
+    save(model, "model.pt")
 
 
 def test(testset: Testset, model: Model) -> None:   
