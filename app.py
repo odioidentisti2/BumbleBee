@@ -89,7 +89,7 @@ class AppSession:
 session = AppSession()
 
 
-DEVICE_NAME = bumblebee.init_device()
+DEVICE = bumblebee.get_device()
 explain_lock = threading.Lock()  # a generator cannot be resumed from two threads
 
 
@@ -102,7 +102,7 @@ def home(request: Request):
     return templates.TemplateResponse(
         "index.html",
         {"request": request,
-         "device": DEVICE_NAME},
+         "device": str(DEVICE)},
     )
 
 @app.get("/train", response_class=HTMLResponse)
@@ -110,7 +110,7 @@ def train(request: Request):
     return templates.TemplateResponse(
         "train.html",
         {"request": request,
-         "device": DEVICE_NAME,
+         "device": str(DEVICE),
          "source": arrival_path(request)},
     )
 
@@ -119,7 +119,7 @@ def test(request: Request):
     return templates.TemplateResponse(
         "test.html",
         {"request": request,
-         "device": DEVICE_NAME,
+         "device": str(DEVICE),
          "source": arrival_path(request),
          "has_trained_model": session.trained},
     )
@@ -152,7 +152,7 @@ def _explainer_page(request: Request):
     return templates.TemplateResponse(
         "explainer.html",
         {"request": request,
-         "device": DEVICE_NAME,
+         "device": str(DEVICE),
          "explanations": session.shown,
          "legend": legend(session.model.binary_map, session.model.flip_colors),
          "baseline": e_properties["baseline"]},
@@ -172,15 +172,16 @@ def run_training(body: dict):
         trainingset = bumblebee.load_dataset(
             dataset_info['file_name'],
             csv_headers,
-            kind="Training"
+            kind="Training",
             )
-        session.model = bumblebee.train(
-            trainingset,
+        model = bumblebee.Model(DEVICE,
             binary_map=dataset_info["binary_map"],
             flip_colors=dataset_info["flip_colors"],
-        )
+            )        
+        bumblebee.train(model, trainingset)
     except Exception as exc:
         show_exception(exc)
+    session.model = model
     session.trained = True
     return {"success": True, "message": "Training completed"}
 

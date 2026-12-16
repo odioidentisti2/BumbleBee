@@ -29,14 +29,11 @@ logger = getLogger(__name__)
 
 
 # Global
-DEVICE = None  # To be initalized by main or GUI
 EXPLAINERS = (IGExplainer, AttentionExplainer)
 
 
-def init_device() -> str:
-    global DEVICE
-    DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    return str(DEVICE)
+def get_device():
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def get_path(file_name, read=True):
     file_name = Path(file_name)
@@ -54,22 +51,17 @@ def get_path(file_name, read=True):
     return path
 
 
-
-class _Model(MAG):
-    def __init__(self, device, binary_map=None):
+class Model(MAG):
+    def __init__(self, device, binary_map=None, flip_colors=False):
         super().__init__(device)
+        # self.device = device
         self.binary_map = binary_map
+        self.flip_colors = flip_colors
         self.is_binary = self.binary_map is not None  # for compatibility test only
         self.calibration_data = None
-        self.flip_colors = None
-        self.explainers = []
-
-    def set_explainers(self, cls_list, flip_colors):
-        self.flip_colors = flip_colors
-        self.explainers = [cls(self.calibration_data, flip_colors) for cls in cls_list]
 
 
-def save(model: _Model, model_name: str,) -> None:
+def save(model: Model, model_name: str,) -> None:
     ckpt = {
         'state_dict': model.state_dict(),
         'binary_map': model.binary_map,
@@ -81,11 +73,12 @@ def save(model: _Model, model_name: str,) -> None:
     logger.info(f"\nModel saved to: {path}")
 
 
-def load(model_name: str) -> _Model:
+def load(model_name: str) -> Model:
+    device = get_device()
     path = get_path(model_name)
-    ckpt = torch.load(path, map_location=DEVICE)
+    ckpt = torch.load(path, map_location=device)
     binary_map = ckpt['binary_map']
-    model = _Model(DEVICE, binary_map)
+    model = Model(device, binary_map)
     model.load_state_dict(ckpt['state_dict'])
     model.calibration_data = ckpt['calibration']
     flip_colors = ckpt['flip_colors']
@@ -143,7 +136,7 @@ def load_dataset(file_name: str,
     return dataset
 
 
-def compatibility_check(train_or_model: Trainingset | _Model, test: Testset):
+def compatibility_check(train_or_model: Trainingset | Model, test: Testset):
     # model drops is_numeric and label_set attributes!
     if test.is_blind: return True
     if not train_or_model.is_binary: return test.is_numeric
@@ -156,16 +149,14 @@ def compatibility_check(train_or_model: Trainingset | _Model, test: Testset):
     return False
 
     
-def train(trainingset: Trainingset, val_set: Testset | None = None, 
-          binary_map: dict = None, flip_colors: bool = False) -> _Model: 
+def train(model: Model, trainingset: Trainingset, val_set: Testset | None = None): 
        
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
-    configure_reproducibility(DEVICE, deterministic=trainingset.is_binary)
+    configure_reproducibility(model.device, deterministic=trainingset.is_binary)
     logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
 
-    model = _Model(DEVICE, binary_map)
-    trainer = Trainer(binary_map)
+    trainer = Trainer(model.binary_map)
 
     ### Sanity check
     if val_set and not compatibility_check(trainingset, val_set):
@@ -181,10 +172,9 @@ def train(trainingset: Trainingset, val_set: Testset | None = None,
     logger.info("\nTraining...")
     trainer.train(model, trainingset, val_set=val_set)
 
-    ### Explainers (calibration) 
+    ### Calibration (for explainers) 
     logger.info("\nCalibrating...")
     model.calibration_data = trainer.calibrate(model, trainingset)
-    model.set_explainers(EXPLAINERS, flip_colors)
 
     logger.info("\nTraining completed.")
 
@@ -194,7 +184,7 @@ def train(trainingset: Trainingset, val_set: Testset | None = None,
     return model
 
 
-def test(testset: Testset, model: _Model) -> None:   
+def test(testset: Testset, model: Model) -> None:   
     ### Sanity check
     if not compatibility_check(model, testset):
         raise ValueError("Model and testset are incompatible")
@@ -204,11 +194,12 @@ def test(testset: Testset, model: _Model) -> None:
     trainer.eval(model, testset, flag="Test")
 
 
-def GUI_explain(model: _Model, testset: Testset):
-    streams = (e.explain(model, testset) for e in model.explainers)
+def GUI_explain(model: Model, testset: Testset):
+    explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
+    streams = (e.explain(model, testset) for e in explainers)
     for explanations in zip(*streams):
         payload = {}
-        for e, (graph, attributions) in zip(model.explainers, explanations):
+        for e, (graph, attributions) in zip(explainers, explanations):
             e.summary(graph, attributions, testset.logits[graph.idx])  # DEBUG
             payload[e.name] = {
                 "image": "data:image/png;base64," + base64.b64encode(
@@ -226,8 +217,13 @@ def _main_loop(dataset_info, model_name=None):
     train_name, test_name = dataset_info['train'], dataset_info['test']
     binary_map = dataset_info['binary_map']
     flip_colors = dataset_info['flip_colors']
-    
+
     if not model_name:  # Train model
+
+        device = get_device()
+        logger.info(f"DEVICE: {device}")
+
+        model = Model(device, binary_map, flip_colors)
 
         ### Training set
         trainingset = load_dataset(train_name, csv_headers, kind="Training")
@@ -237,7 +233,7 @@ def _main_loop(dataset_info, model_name=None):
         # validation_set = load_dataset(test_info, csv_headers, kind="Validation")
 
         ### Train model
-        model = train(trainingset, val_set=None, binary_map=binary_map, flip_colors=flip_colors)
+        train(model, trainingset, val_set=None)
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")
@@ -256,10 +252,7 @@ def _main_loop(dataset_info, model_name=None):
     test(testset, model)
 
     ### Explain
-    EXPLAIN = True
-    if not EXPLAIN:
-        return
-    if hasattr(model, "calibration_data") and model.calibration_data is not None:
+    if model.calibration_data:
         logger.debug("CALIBRATION DATA", highlight=True)
         logger.debug(pformat(model.calibration_data))
         
@@ -273,12 +266,13 @@ def _main_loop(dataset_info, model_name=None):
             from IPython.display import display
         except ImportError:
             pass
-
-        streams = (e.explain(model, testset) for e in model.explainers)
+        
+        explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
+        streams = (e.explain(model, testset) for e in explainers)
         intensity = 1.0
         for explanations in zip(*streams):
             while True:
-                for e, (graph, attributions) in zip(model.explainers, explanations):
+                for e, (graph, attributions) in zip(explainers, explanations):
                     e.summary(graph, attributions, testset.logits[graph.idx])
                     png = e.depict(graph, attributions, intensity)
                     image = Image.open(io.BytesIO(png)).convert("RGBA")
@@ -299,9 +293,6 @@ def _main_loop(dataset_info, model_name=None):
 if __name__ == "__main__":
     import time
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
-
-    device = init_device()
-    logger.info(f"DEVICE: {device}")
 
     # dataset_info = datasets.logp
     dataset_info = datasets.muta

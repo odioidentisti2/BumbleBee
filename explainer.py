@@ -55,11 +55,10 @@ class Explainer(ABC):
         return draw_molecule(graph, self._transform(weights) * intensity, self.color_scheme)
 
     def explain(self, model, dataset):
-        device = next(model.parameters()).device
         model.eval()
         loader = dataset.get_loader(EXPLAIN_BATCH_SIZE, is_train=False)
         for batch in loader:
-            batch = batch.to(device)
+            batch = batch.to(model.device)
             batch_attributions = self.attributions(model, batch.clone())
             i = 0  # DEBUG
             for graph, attributions in zip(batch.to_data_list(), batch_attributions):

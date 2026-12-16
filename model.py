@@ -30,7 +30,10 @@ class MAG(torch.nn.Module):
         self._attention_store = []
 
         self.to(device)
-        self.device = device
+        
+    @property
+    def device(self):
+        return next(self.parameters()).device
         
     def track_attention(self, enable=True):
         """Enable or disable attention tracking."""
