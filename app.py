@@ -175,6 +175,7 @@ def run_training(body: dict):
             csv_headers,
             kind="Training",
             )
+        bumblebee.configure_reproducibility(DEVICE, deterministic=trainingset.is_binary)
         model = bumblebee.Model(DEVICE,
             binary_map=dataset_info["binary_map"],
             flip_colors=dataset_info["flip_colors"],
