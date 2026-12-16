@@ -83,6 +83,7 @@ class AppSession:
     model: object = None
     trained: bool = False
     testset: object = None
+    explainers: list = field(default_factory=list)  # for _explainer_page properties
     stream: object = None                      # cursor over bumblebee.GUI_explain()
     shown: dict = field(default_factory=dict)  # explainer name -> accumulated molecules
 
@@ -127,7 +128,7 @@ def test(request: Request):
 @app.get("/explain", response_class=HTMLResponse)
 def explain(request: Request):
     if session.testset is None: raise HTTPException(400, "Run a test first")
-    session.stream = bumblebee.GUI_explain(session.model, session.testset)  # fresh cursor
+    session.explainers, session.stream = bumblebee.GUI_explain(session.model, session.testset)
     session.shown = {}
     return _explainer_page(request)
 
@@ -147,7 +148,7 @@ def _explainer_page(request: Request):
         for payload in islice(session.stream, EXPLAIN_BATCH_SIZE):
             for name, block in payload.items():
                 session.shown.setdefault(name, []).append(block)
-    e_properties = {k: v for e in session.model.explainers \
+    e_properties = {k: v for e in session.explainers \
                   for k, v in e.properties().items()}
     return templates.TemplateResponse(
         "explainer.html",

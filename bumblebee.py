@@ -54,7 +54,6 @@ def get_path(file_name, read=True):
 class Model(MAG):
     def __init__(self, device, binary_map=None, flip_colors=False):
         super().__init__(device)
-        # self.device = device
         self.binary_map = binary_map
         self.flip_colors = flip_colors
         self.is_binary = self.binary_map is not None  # for compatibility test only
@@ -78,11 +77,10 @@ def load(model_name: str) -> Model:
     path = get_path(model_name)
     ckpt = torch.load(path, map_location=device)
     binary_map = ckpt['binary_map']
-    model = Model(device, binary_map)
+    flip_colors = ckpt['flip_colors']
+    model = Model(device, binary_map, flip_colors)
     model.load_state_dict(ckpt['state_dict'])
     model.calibration_data = ckpt['calibration']
-    flip_colors = ckpt['flip_colors']
-    model.set_explainers(EXPLAINERS, flip_colors)
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded model: {model_name} ({task})")
     return model
@@ -179,7 +177,7 @@ def train(model: Model, trainingset: Trainingset, val_set: Testset | None = None
     logger.info("\nTraining completed.")
 
     # DEBUG
-    save(model, "model.pt")
+    # save(model, "model.pt")
 
     return model
 
@@ -196,19 +194,23 @@ def test(testset: Testset, model: Model) -> None:
 
 def GUI_explain(model: Model, testset: Testset):
     explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
-    streams = (e.explain(model, testset) for e in explainers)
-    for explanations in zip(*streams):
-        payload = {}
-        for e, (graph, attributions) in zip(explainers, explanations):
-            e.summary(graph, attributions, testset.logits[graph.idx])  # DEBUG
-            payload[e.name] = {
-                "image": "data:image/png;base64," + base64.b64encode(
-                    e.depict(graph, attributions)).decode(),
-                "prediction": testset.logits[graph.idx],
-                "edges": [{"name": f"edge{bond_index}", "weight": float(weight)}
-                            for bond_index, weight in enumerate(attributions.tolist())],
-            }
-        yield payload
+
+    def stream():
+        streams = (e.explain(model, testset) for e in explainers)
+        for explanations in zip(*streams):
+            payload = {}
+            for e, (graph, attributions) in zip(explainers, explanations):
+                e.summary(graph, attributions, testset.logits[graph.idx])  # DEBUG
+                payload[e.name] = {
+                    "image": "data:image/png;base64," + base64.b64encode(
+                        e.depict(graph, attributions)).decode(),
+                    "prediction": testset.logits[graph.idx],
+                    "edges": [{"name": f"edge{bond_index}", "weight": float(weight)}
+                                for bond_index, weight in enumerate(attributions.tolist())],
+                }
+            yield payload
+
+    return explainers, stream()
 
 
 def _main_loop(dataset_info, model_name=None):
