@@ -2,7 +2,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from attention import SetAttention, PMA
 
-from parameters import model_params as PARAMS
+from hparameters import model_params as PARAMS
 
 
 # Multilayer Perceptron

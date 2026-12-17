@@ -1,4 +1,4 @@
-from parameters import BINARY_VALUES
+from hparameters import BINARY_VALUES
 
 # Mutagenicity
 muta = {

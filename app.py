@@ -15,7 +15,7 @@ from typing import NoReturn
 
 import bumblebee
 import input_data
-from parameters import EXPLAIN_BATCH_SIZE, BINARY_VALUES
+from hparameters import EXPLAIN_BATCH_SIZE, BINARY_VALUES
 
 
 from pathlib import Path
@@ -90,7 +90,7 @@ class AppSession:
 session = AppSession()
 
 
-DEVICE = bumblebee.get_device()
+DEVICE_NAME = str(bumblebee.get_device())
 explain_lock = threading.Lock()  # a generator cannot be resumed from two threads
 
 
@@ -103,7 +103,7 @@ def home(request: Request):
     return templates.TemplateResponse(
         "index.html",
         {"request": request,
-         "device": str(DEVICE)},
+         "device": str(DEVICE_NAME)},
     )
 
 @app.get("/train", response_class=HTMLResponse)
@@ -111,7 +111,7 @@ def train(request: Request):
     return templates.TemplateResponse(
         "train.html",
         {"request": request,
-         "device": str(DEVICE),
+         "device": str(DEVICE_NAME),
          "source": arrival_path(request)},
     )
 
@@ -120,7 +120,7 @@ def test(request: Request):
     return templates.TemplateResponse(
         "test.html",
         {"request": request,
-         "device": str(DEVICE),
+         "device": str(DEVICE_NAME),
          "source": arrival_path(request),
          "has_trained_model": session.trained},
     )
@@ -153,7 +153,7 @@ def _explainer_page(request: Request):
     return templates.TemplateResponse(
         "explainer.html",
         {"request": request,
-         "device": str(DEVICE),
+         "device": str(DEVICE_NAME),
          "explanations": session.shown,
          "legend": legend(session.model.binary_map, session.model.flip_colors),
          "baseline": e_properties["baseline"]},
@@ -174,14 +174,12 @@ def run_training(body: dict):
             dataset_info['file_name'],
             csv_headers,
             kind="Training",
-            )
-        bumblebee.configure_reproducibility(DEVICE, deterministic=trainingset.is_binary)
-        model = bumblebee.Model(DEVICE,
-            binary_map=dataset_info["binary_map"],
-            flip_colors=dataset_info["flip_colors"],
-            )
-        trainer = bumblebee.Trainer(model.binary_map)
-        bumblebee.train(trainer, model, trainingset)
+        )
+        model = bumblebee.train(trainingset,
+            binary_map=dataset_info["binary_map"]
+        )
+        model.flip_colors = dataset_info["flip_colors"]
+        bumblebee.save(model, "model.pt")
     except Exception as exc:
         show_exception(exc)
     session.model = model

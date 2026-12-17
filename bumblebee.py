@@ -4,7 +4,7 @@ import io
 
 from input_data import read_csv
 from molecular_data import Testset, Trainingset
-from trainer import Trainer
+from trainer import Trainer, TrainConfig as TrainConfig
 from model import MAG
 from explainer_att import AttentionExplainer
 from explainer_ig import IGExplainer
@@ -21,7 +21,6 @@ from pprint import pformat
 
 # CLI
 import datasets
-from parameters import train_params, parameter_summary
 
 # Log
 from logging_config import getLogger
@@ -34,6 +33,7 @@ EXPLAINERS = (IGExplainer, AttentionExplainer)
 
 def get_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 
 def get_path(file_name, read=True):
     file_name = Path(file_name)
@@ -52,11 +52,11 @@ def get_path(file_name, read=True):
 
 
 class Model(MAG):
-    def __init__(self, device, binary_map=None, flip_colors=False):
-        super().__init__(device)
+    def __init__(self, binary_map=None):
+        super().__init__()
         self.binary_map = binary_map
-        self.flip_colors = flip_colors
         self.is_binary = self.binary_map is not None  # for compatibility test only
+        self.flip_colors = None
         self.calibration_data = None
 
 
@@ -73,13 +73,12 @@ def save(model: Model, model_name: str,) -> None:
 
 
 def load(model_name: str) -> Model:
-    device = get_device()
     path = get_path(model_name)
-    ckpt = torch.load(path, map_location=device)
-    binary_map = ckpt['binary_map']
-    flip_colors = ckpt['flip_colors']
-    model = Model(device, binary_map, flip_colors)
+    ckpt = torch.load(path, map_location='cpu')
+    model = Model(ckpt['binary_map'])
     model.load_state_dict(ckpt['state_dict'])
+    model.to(get_device())
+    model.flip_colors = ckpt['flip_colors']
     model.calibration_data = ckpt['calibration']
     task = 'binary classification' if model.is_binary else 'regression'
     logger.info(f"\nLoaded model: {model_name} ({task})")
@@ -147,14 +146,21 @@ def compatibility_check(train_or_model: Trainingset | Model, test: Testset):
     return False
 
     
-def train(trainer: Trainer, model: Model, 
-          trainingset: Trainingset, val_set: Testset | None = None):
-       
+def train(trainingset: Trainingset,
+        val_set: Testset | None = None,
+        binary_map: dict | None = None,
+        config: TrainConfig | None = None
+) -> Model:
+
+    device = get_device()
+
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
-    configure_reproducibility(model.device, deterministic=trainingset.is_binary)
+    configure_reproducibility(device, deterministic=trainingset.is_binary)
     logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
 
+    model = Model(binary_map).to(device)
+ 
     ### Sanity check
     if val_set and not compatibility_check(trainingset, val_set):
         raise ValueError("Training and validation sets are incompatible")
@@ -162,10 +168,9 @@ def train(trainer: Trainer, model: Model,
         assert trainingset.label_set == set(model.binary_map), \
             "binary map and training labels disagree"
 
-    ### DEBUG
-    logger.debug(parameter_summary())
-
     ### Train
+    trainer = Trainer(binary_map, config)
+    logger.debug(f"PARAMETERS:\n{trainer.config}")
     logger.info("\nTraining...")
     trainer.train(model, trainingset, val_set=val_set)
 
@@ -175,8 +180,7 @@ def train(trainer: Trainer, model: Model,
 
     logger.info("\nTraining completed.")
 
-    # DEBUG
-    save(model, "model.pt")
+    return model
 
 
 def test(testset: Testset, model: Model) -> None:   
@@ -219,20 +223,16 @@ def _main_loop(dataset_info, model_name=None):
 
     if not model_name:  # Train model
 
-        device = get_device()
-        logger.info(f"DEVICE: {device}")
-
         ### Training set
         trainingset = load_dataset(train_name, csv_headers, kind="Training")
 
         ### Load validation set (optional)
-        # validation_set = None
+        validation_set = None
         # validation_set = load_dataset(test_info, csv_headers, kind="Validation")
 
         ### Train model
-        model = Model(device, binary_map, flip_colors)
-        trainer = Trainer(model.binary_map, **train_params)
-        train(trainer, model, trainingset, val_set=None)
+        model = train(trainingset, validation_set, binary_map)
+        model.flip_colors = flip_colors
 
         ## Statistics on Training set
         # logger.info("\nEvaluating on training set...")
@@ -292,6 +292,7 @@ def _main_loop(dataset_info, model_name=None):
 if __name__ == "__main__":
     import time
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
+    logger.info(f"DEVICE: {get_device()}")
 
     # dataset_info = datasets.logp
     dataset_info = datasets.muta

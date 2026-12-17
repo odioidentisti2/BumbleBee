@@ -4,7 +4,7 @@ from architectures import ESA, mlp
 from adj_mask_utils import edge_adjacency, edge_mask
 
 from molecular_data import ATOM_DIM, BOND_DIM
-from parameters import model_params as PARAMS
+from hparameters import model_params as PARAMS
 
 
 # # to be detached
@@ -15,7 +15,7 @@ from parameters import model_params as PARAMS
 
 class MAG(torch.nn.Module):
     
-    def __init__(self, device, node_dim=ATOM_DIM, edge_dim=BOND_DIM):
+    def __init__(self, node_dim=ATOM_DIM, edge_dim=BOND_DIM):
         super(MAG, self).__init__()
         self.layer_types = PARAMS['layer_types']
         self.hidden_dim = PARAMS['hidden_dim']
@@ -28,8 +28,6 @@ class MAG(torch.nn.Module):
         # Track attention weights for analysis
         self._tracking_attention = False
         self._attention_store = []
-
-        self.to(device)
         
     @property
     def device(self):

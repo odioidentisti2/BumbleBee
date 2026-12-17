@@ -11,17 +11,6 @@ reproducibility_params = {
     # 'RAND_SEED': 15,
 }
 
-train_params = {
-    'lr': 1e-4,
-    'batch_size': 32,
-    'epochs': 100,
-    'max_steps': 5**4,
-    # 'weight_decay': 1e-5,
-    # 'inject': True,  # Enabled by default, otherwise models with/without are inconsistent
-    'early_stop': False,
-}
-
-
 model_params = {
     'layer_types': ['M', 'M', 'M', 'P'],  # layers after P only if PMA seeds > 1
     'in_out_mlp': 128,
@@ -38,7 +27,7 @@ attention_params = {
     'PMA_dropout': 0.0,
 }
 
-parameters = (reproducibility_params, train_params, model_params, attention_params)
+parameters = (reproducibility_params, model_params, attention_params)
 
 def parameter_summary():
     lines = ["PARAMETERS:"]

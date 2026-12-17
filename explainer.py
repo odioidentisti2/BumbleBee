@@ -1,6 +1,6 @@
 import torch
 
-from parameters import EXPLAIN_BATCH_SIZE
+from hparameters import EXPLAIN_BATCH_SIZE
 from graphic import depict as draw_molecule
 
 from abc import ABC, abstractmethod

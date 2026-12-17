@@ -1,26 +1,37 @@
 import time
 import torch
 from statistics import AccuracyTracker, R2Tracker
-from parameters import OPTIMAL_BATCH_SIZE, train_params as P
+from hparameters import OPTIMAL_BATCH_SIZE
 from copy import deepcopy  # early stop
+from dataclasses import dataclass
 
 from logging_config import getLogger
 logger = getLogger(__name__)  # INFO
 
 
+# class TrainParameters(TypedDict):
+#     lr: float
+#     batch_size: int
+#     epochs: int
+#     max_steps: int
+#     early_stop: bool
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    lr: float = 1e-4
+    # 'weight_decay': 1e-5,
+    batch_size: int = 32
+    epochs: int = 100
+    max_steps: int = 5**4
+    early_stop: bool = False
+
+
 class Trainer:
 
-    def __init__(self, binary_map=None, *,
-                 lr=P['lr'],
-                 batch_size=P['batch_size'],
-                 epochs=P['epochs'],
-                 max_steps=P['max_steps'],
-                 early_stop=P['early_stop']):
-        self.lr = lr
-        self.batch_size = batch_size
-        self.epochs = epochs
-        self.max_steps = max_steps
-        self.early_stop = early_stop
+    def __init__(self, binary_map=None, config: TrainConfig | None = None):
+        # self.parameters = {**P, **(parameters or {})}
+        self.config = config or TrainConfig() 
         self.optim = None
         if binary_map:
             low, high = sorted(binary_map.values())
@@ -65,24 +76,24 @@ class Trainer:
         return logit_list, total_loss / total  # mean loss
 
     def train(self, model, trainingset, val_set=None):
-        self.optim = torch.optim.AdamW(model.parameters(), lr=self.lr)
-        if self.early_stop:
-            max_epochs = max(1, self.max_steps * self.batch_size // len(trainingset))  # DEBUG (does not reach max_steps)
+        cfg = self.config
+        self.optim = torch.optim.AdamW(model.parameters(), lr=cfg.lr)
+        if cfg.early_stop:
+            max_epochs = max(1, cfg.max_steps * cfg.batch_size // len(trainingset))  # DEBUG (does not reach max_steps)
         else:
-            max_epochs = self.epochs
+            max_epochs = cfg.epochs
 
         # Configuration of validation + early stop
         val_interval = stopper = None
         if val_set:
             val_interval = 5  # max(1, round(max_epochs / 100))  # DEBUG
-            if self.early_stop:
+            if cfg.early_stop:
                 val_interval = max(1, round(max_epochs / 100))  # DEBUG
                 stopper = EarlyStop()
 
         # Training loop
-        # MONKEY PATCH: don't send binary_map for regression
         trainingset.set_target(model.binary_map)
-        loader = trainingset.get_loader(batch_size=self.batch_size, is_train=True)
+        loader = trainingset.get_loader(batch_size=cfg.batch_size, is_train=True)
         start_time = time.time()
         for epoch in range(1, max_epochs + 1):
             loss = self._train(model, loader)
