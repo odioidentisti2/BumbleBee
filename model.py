@@ -67,7 +67,8 @@ class MAG(torch.nn.Module):
         edge_batch = self._edge_batch(edge_index, node_batch)  # [batch_edges]
         batch_size = node_batch.max().item() + 1
         src, dst = edge_index
-        out = torch.zeros((batch_size, self.hidden_dim), device=edge_features.device)
+        out = torch.zeros((batch_size, self.hidden_dim), 
+            device=edge_features.device, dtype=edge_features.dtype)
         # Per-graph
         for i in range(batch_size):
             graph_mask = (edge_batch == i)  # mask for graph i
@@ -124,4 +125,3 @@ class MAG(torch.nn.Module):
         # return edge_batch [num_edges] where each edge takes the batch idx of its src node
         # (assumes all edges within a graph)
         return node_batch[edge_index[0]]
-    
