@@ -39,7 +39,7 @@ class Explainer(ABC):
         """Log the explanation of one molecule."""
         logger.debug(f"{self.name.upper()} EXPLANATION", highlight=True)
         target = f"{graph.y.item():.2f}" if graph.y is not None else ''
-        logger.debug(f"{target} {graph.smiles}")
+        logger.debug(f"{target} {graph.structure.smiles}")
         logger.debug(f"PREDICTION: {prediction:.2f}")
         self._summary(weights)
 

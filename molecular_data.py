@@ -3,6 +3,7 @@ from torch_geometric.data import Data, Dataset as PyGDataset
 from torch_geometric.loader import  DataLoader
 from rdkit import Chem
 from rdkit.Chem.SaltRemover import SaltRemover
+from dataclasses import dataclass, field
 
 import reproducibility
 import input_data
@@ -81,6 +82,16 @@ _mol = Chem.MolFromSmiles("CC")
 ATOM_DIM = len(atom_features(_mol.GetAtomWithIdx(0)))
 BOND_DIM = len(bond_features(_mol.GetBondWithIdx(0)))
 
+
+@dataclass(eq=False)
+class Structure:
+    smiles: str
+    id: str = ''
+    label: str = ''
+    target_str: str = ''
+    graph: Data | None = field(default=None, repr=False)
+
+
 # ESA/data_loading/transforms.py > add_chemprop_features
 def smiles2graph(smiles):
     mol = Chem.MolFromSmiles(smiles)
@@ -108,28 +119,34 @@ def smiles2graph(smiles):
 
 
 class _Dataset(PyGDataset):
-    def __init__(self, smiles, labels, ids):
+    def __init__(self, smiles_list, labels, ids):
         super().__init__()
         self.generator = reproducibility.torch_generator()
-        self.graphs = []
+        self.structures = []
+        self.graphs = []      # valid graphs
         self.label_set = input_data.distinct_labels(labels)
         self.is_binary = (len(self.label_set) == 2)
         self.is_numeric = input_data.is_numeric(labels)
         
-        for i, smi in enumerate(smiles):
-            g = smiles2graph(smi)
+        for i, smiles in enumerate(smiles_list):
+            s = Structure(smiles=smiles,
+                label=labels[i] if labels else '',
+                id=ids[i] if ids else '')
+            self.structures.append(s)
+
+            g = smiles2graph(smiles)
 
             # Sanity check: structure
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.info(f"[invalid SMILES] Discarded: {smi}")
+                logger.info(f"[invalid SMILES] Discarded: {smiles}")
                 continue
 
             # Finalizing graph
-            g.smiles = smi
-            if labels: g.label = labels[i]
-            if ids: g.id = ids[i]
+            s.graph = g
+            g.structure = s  # circular pointer!
+            g.idx = len(self.graphs)
             self.graphs.append(g)
 
         if not self.graphs:
@@ -139,21 +156,19 @@ class _Dataset(PyGDataset):
         for g in self.graphs:
             if binary_map:
                 assert self.label_set.issubset(binary_map)
-                number = binary_map[g.label]
-                g.target_str = f"{number:+}" if number != 0 else "0"  # binary: signed numerical target label
+                number = binary_map[g.structure.label]
+                g.structure.target_str = f"{number:+}" if number != 0 else "0"  # binary: signed numerical target label
             else:
                 assert self.is_numeric
-                number = float(g.label)
-                g.target_str = g.label  # regression: as is
+                number = float(g.structure.label)
+                g.structure.target_str = g.structure.label  # regression: as is
             g.y = torch.tensor(number, dtype=torch.float)
 
     def len(self):
         return len(self.graphs)
 
     def get(self, idx):
-        graph = self.graphs[idx]
-        graph.idx = idx
-        return graph
+        return self.graphs[idx]
     
     def get_loader(self, batch_size, is_train=False):
         self.generator = reproducibility.torch_generator()

@@ -80,10 +80,10 @@ def draw(graph, atom_colors, bond_colors, atom_indices=False, bond_indices=True)
     opts.prepareMolsBeforeDrawing = False  # Important for custom drawing
 
     # Legend: ID, SMILES, target
-    fields = (("ID", "id"), (None, "smiles"), ("TARGET", "target_str"))
+    s = graph.structure
+    fields = (("ID", s.id), (None, s.smiles), ("TARGET", s.target_str))
     parts = []
-    for field, attr in fields:
-        value = getattr(graph, attr, None)
+    for field, value in fields:
         if value is None or value == "":
             continue
         parts.append(str(value) if field is None else f"{field} : {value}")
