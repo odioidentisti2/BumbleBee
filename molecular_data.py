@@ -83,39 +83,38 @@ ATOM_DIM = len(atom_features(_mol.GetAtomWithIdx(0)))
 BOND_DIM = len(bond_features(_mol.GetBondWithIdx(0)))
 
 
+# ESA/data_loading/transforms.py > add_chemprop_features
+def smiles2mol(smiles):
+    """Parse SMILES, strip salts, add Hs. Returns None if unusable."""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol:
+        if '.' in smiles:
+            mol = SaltRemover().StripMol(mol)
+            if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
+                return
+            logger.info(f"Removed salts from: {smiles}")
+        return Chem.AddHs(mol)
+
+def mol2graph(mol):
+    if mol:
+        adj_matrix = Chem.rdmolops.GetAdjacencyMatrix(mol)
+        node_attr = torch.tensor([atom_features(atom) for atom in mol.GetAtoms()], dtype=torch.float)
+        edge_index = torch.nonzero(torch.from_numpy(adj_matrix)).T  # Symmetric edge index src/dst [2, num_edges]    
+        edge_attr = torch.tensor([
+            bond_features(mol.GetBondBetweenAtoms(src.item(), dst.item()))
+            for src, dst in edge_index.T
+        ], dtype=torch.float)
+        return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr)
+
+
 @dataclass(eq=False)
 class Structure:
     smiles: str
     id: str = ''
     label: str = ''
     target_str: str = ''
+    mol: Chem.Mol | None = None
     graph: Data | None = field(default=None, repr=False)
-
-
-# ESA/data_loading/transforms.py > add_chemprop_features
-def smiles2graph(smiles):
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
-        return None
-
-    # Salt removal
-    if '.' in smiles:
-        mol = SaltRemover().StripMol(mol)
-        if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
-            return None
-        else:
-            logger.info(f"Removed salts from: {smiles}")
-
-    mol = Chem.AddHs(mol)
-
-    adj_matrix = Chem.rdmolops.GetAdjacencyMatrix(mol)
-    node_attr = torch.tensor([atom_features(atom) for atom in mol.GetAtoms()], dtype=torch.float)
-    edge_index = torch.nonzero(torch.from_numpy(adj_matrix)).T  # Symmetric edge index src/dst [2, num_edges]    
-    edge_attr = torch.tensor([
-        bond_features(mol.GetBondBetweenAtoms(src.item(), dst.item()))
-        for src, dst in edge_index.T
-    ], dtype=torch.float)
-    return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr, mol=mol)
 
 
 class _Dataset(PyGDataset):
@@ -129,12 +128,24 @@ class _Dataset(PyGDataset):
         self.is_numeric = input_data.is_numeric(labels)
         
         for i, smiles in enumerate(smiles_list):
-            s = Structure(smiles=smiles,
-                label=labels[i] if labels else '',
-                id=ids[i] if ids else '')
+
+            mol = smiles2mol(smiles)
+            
+            s = Structure(smiles=smiles, mol=mol)
+            if ids: s.id = ids[i]
+            if labels: s.label = labels[i]
             self.structures.append(s)
 
-            g = smiles2graph(smiles)
+            # # Sanity check: label
+            # if labels:
+            #     label = labels[i]
+            #     if input_data.is_blank(label):
+            #         logger.info(f"[invalid TARGET] Discarded: {label}")
+            #         continue
+            #     else:
+            #         s.label = label
+
+            g = mol2graph(mol)
 
             # Sanity check: structure
             if not (g
@@ -229,7 +240,7 @@ class Testset(_Dataset):
                  ids: list[str] = []):
         super().__init__(smiles, labels, ids)
         self.is_blind = not labels
-        self.logits = None  # To store predictions
+        self.logits = None  # To store predictions: aligned with graphs NOT with structures!
     
     def set_target(self, binary_map=None):
         if self.is_blind:

@@ -2,13 +2,13 @@ import csv
 import math
 
 
-def _is_blank(cell):
+def is_blank(cell):
     return cell is None or not cell.isprintable() or not cell.strip()
 
 
 def distinct_labels(values):
     """Distinct non-blank values (as a set)."""
-    return {v for v in values if not _is_blank(v)}
+    return {v for v in values if not is_blank(v)}
 
 
 def is_numeric(labels):
@@ -74,8 +74,8 @@ def read_csv(path, headers: dict, split=None):
             if split and split_key and row[split_key] != split:
                 continue  # skip if wrong split
             # Sanity check
-            if _is_blank(row[smiles_key]) or \
-                target_key and _is_blank(row[target_key]):
+            if is_blank(row[smiles_key]) or \
+                target_key and is_blank(row[target_key]):
                 skipped.append(i)
                 continue
             smiles.append(row[smiles_key])

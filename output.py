@@ -1,22 +1,58 @@
-def export_predictions(dataset_info, model, out_name="predictions.csv"):
-    import csv
-    """Test `model` on dataset_info['test'] and dump id, smiles, target, prediction."""
-    if isinstance(model, str):
-        model = load(model)
+import csv
 
-    testset = load_dataset(dataset_info['test'], dataset_info['csv_headers'], kind="Test")
-    test(testset, model)  # fills testset.logits
+from logging_config import getLogger
+logger = getLogger(__name__)
+
+
+def save_predictions(testset, out_name="predictions.csv"):
+    """Save id, smiles, label and prediction for each graph in a testset to CSV."""
+    from bumblebee import get_path  # local import: bumblebee imports this module
+
+    if testset.logits is None:
+        raise ValueError("testset.logits is None: run test() before saving predictions")
+    if len(testset.logits) != len(testset.graphs):
+        raise ValueError("logits and graphs length mismatch")
 
     path = get_path(out_name, read=False)
     with open(path, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(['id', 'smiles', 'target', 'prediction'])
-        for graph in testset.graphs:
+        for s in testset.structures:
+            prediction = round(testset.logits[s.graph.idx], 2) if s.graph else ''
             writer.writerow([
-                getattr(graph, 'id', ''),
-                graph.smiles,
-                getattr(graph, 'label', ''),          # raw target; '' for blind test sets
-                testset.logits[graph.idx],            # raw model output
+                s.id,
+                s.smiles,
+                s.label,
+                prediction,                       # raw model output, at most 2 decimals; '' for invalid
             ])
     logger.info(f"\nPredictions written to: {path}")
-    return testset
+    return path
+
+
+
+
+def merge_predictions(dataset_csv, predictions_csv, output_csv,
+                      dataset_id_col="Id", pred_id_col="id",
+                      pred_col="prediction", new_col="ToxBumblebee"):
+    # id -> prediction (last occurrence wins), rounded to at most 2 decimals
+    predictions = {}
+    with open(predictions_csv, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            key = row[pred_id_col].strip()
+            value = row[pred_col].strip()
+            if key and value:
+                predictions[key] = round(float(value), 2)
+
+    with open(dataset_csv, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames + [new_col]
+        rows = list(reader)
+
+    for row in rows:
+        key = (row.get(dataset_id_col) or "").strip()
+        row[new_col] = predictions.get(key, "")  # '' for discarded rows
+
+    with open(output_csv, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)

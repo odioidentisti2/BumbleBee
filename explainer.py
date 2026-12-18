@@ -89,12 +89,12 @@ def scaled_summary(weights, transformed, title="WEIGHTS -> (scaled):"):
 # The two directions of each bond are summed into a single per-edge weight
 def _to_undirected(graph, edge_weights, verbose=False):
     """Sum the two directional weights of each bond -> [num_bonds]."""
-    undirected_weights = torch.zeros(graph.mol.GetNumBonds(),
+    undirected_weights = torch.zeros(graph.structure.mol.GetNumBonds(),
                             dtype=edge_weights.dtype,
                             device=edge_weights.device)
     seen = set()  # DEBUG
     for weight, (src, dst) in zip(edge_weights, graph.edge_index.T):
-        bond_idx = graph.mol.GetBondBetweenAtoms(int(src), int(dst)).GetIdx()
+        bond_idx = graph.structure.mol.GetBondBetweenAtoms(int(src), int(dst)).GetIdx()
         if verbose and bond_idx in seen:  # DEBUG: 2nd directional pass, for logging
             logger.debug(f"Edge {bond_idx}: {undirected_weights[bond_idx] + weight:.2f} = "  # DEBUG
                         f"({undirected_weights[bond_idx]:.4f} + {weight:.4f})")  # DEBUG

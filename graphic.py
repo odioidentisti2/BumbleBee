@@ -47,7 +47,7 @@ def depict(graph, bond_weights, color_scheme):
 
     for bond_idx, weight in enumerate(bond_weights):
         weight = weight.item()
-        bond = graph.mol.GetBondWithIdx(bond_idx)
+        bond = graph.structure.mol.GetBondWithIdx(bond_idx)
 
         bond.SetProp("bondNote", str(bond_idx))  # Draw bond index
 
@@ -88,9 +88,8 @@ def draw(graph, atom_colors, bond_colors, atom_indices=False, bond_indices=True)
             continue
         parts.append(str(value) if field is None else f"{field} : {value}")
     legend = "\n".join(parts)
-
     # Draw molecule with highlighting
-    drawer.DrawMolecule(graph.mol,
+    drawer.DrawMolecule(s.mol,
                         highlightAtoms=atom_colors.keys(),
                         highlightAtomColors=atom_colors,
                         highlightBonds=bond_colors.keys(),
