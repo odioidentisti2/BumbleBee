@@ -1,0 +1,40 @@
+<style>
+  .console-prompt {
+    padding: 35px;
+    /* white-space: pre-line; */
+  }
+
+  .console-prompt:empty {
+    display: none;
+  }
+
+  .console-log {
+    font-family: inherit;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word; 
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 35px;
+  }
+
+  .blink {
+    animation: crt-glow 1s ease-in-out infinite;
+  }
+
+  @keyframes crt-glow {
+    0%, 100% {
+      text-shadow: 0 0 0px currentColor;
+    }
+
+    50% {
+      text-shadow: 0 0 3px currentColor;
+    }
+  }
+</style>
+
+<section class="panel console">
+  <div class="console-prompt"></div>
+  <pre class="console-log"></pre>
+</section>

@@ -103,7 +103,7 @@
     const template = document.getElementById(templateId);
     if (!template) return null;
     const overlay = document.createElement("div");
-    overlay.className = "csv-import-overlay";
+    overlay.className = "csv-modal-overlay";
     overlay.innerHTML = template.innerHTML;
     host.appendChild(overlay);
     return overlay;
@@ -116,20 +116,20 @@
     });
     return {
       overlay,
-      title: overlay.querySelector(".csv-import-title"),
-      role: overlay.querySelector(".csv-import-role"),
-      thead: overlay.querySelector(".csv-import-table thead"),
-      tbody: overlay.querySelector(".csv-import-table tbody"),
+      title: overlay.querySelector(".csv-modal-title"),
+      role: overlay.querySelector(".csv-modal-role"),
+      thead: overlay.querySelector(".csv-modal-table thead"),
+      tbody: overlay.querySelector(".csv-modal-table tbody"),
       tabs,
-      task: overlay.querySelector(".csv-import-task"),
-      taskValue: overlay.querySelector(".csv-import-task-value"),
-      map: overlay.querySelector(".csv-import-map"),
+      task: overlay.querySelector(".csv-modal-task"),
+      taskValue: overlay.querySelector(".csv-modal-task-value"),
+      map: overlay.querySelector(".csv-modal-map"),
       mapZero: overlay.querySelector('[data-map="zero"]'),
       mapOne: overlay.querySelector('[data-map="one"]'),
       mapBitZero: overlay.querySelector('[data-map-bit="zero"]'),
       mapBitOne: overlay.querySelector('[data-map-bit="one"]'),
-      mapToggle: overlay.querySelector(".csv-import-map-toggle"),
-      ok: overlay.querySelector(".csv-import-ok"),
+      mapToggle: overlay.querySelector(".csv-modal-map-toggle"),
+      ok: overlay.querySelector(".csv-modal-ok"),
     };
   }
 
@@ -143,7 +143,7 @@
     dom.thead.innerHTML = `<tr>${state.columns
       .map((col, idx) => {
         const usedBy = owner[idx];
-        const classes = ["csv-import-th"];
+        const classes = ["csv-modal-th"];
         if (usedBy != null) classes.push("is-selected");
         if (usedBy != null && usedBy !== state.activeTab) classes.push("is-locked");
         if (usedBy === state.activeTab) classes.push("is-active-col");
@@ -161,7 +161,7 @@
 
     // Backend caps the preview rows; fewer shown than total means there are more.
     dom.tbody.innerHTML = state.total_rows && shown < state.total_rows
-      ? `${body}<tr class="csv-import-more"><td colspan="${state.columns.length}">. . .</td></tr>`
+      ? `${body}<tr class="csv-modal-more"><td colspan="${state.columns.length}">. . .</td></tr>`
       : body;
   }
 
@@ -221,7 +221,7 @@
       el.classList.toggle("is-optional", !required);
       el.setAttribute("aria-selected", state.activeTab === tab ? "true" : "false");
       const showPlaceholder = !filled && state.activeTab === tab;
-      const valueEl = el.querySelector(".csv-import-tab-value");
+      const valueEl = el.querySelector(".csv-modal-tab-value");
       valueEl.textContent = filled
         ? state.columns[state.fields[tab]].header
         : showPlaceholder
@@ -260,13 +260,13 @@
   // ---------- Init ----------
   function init(options) {
     const opts = options || {};
-    const templateId = opts.templateId || "csv-import-template";
+    const templateId = opts.templateId || "csv-modal-template";
     const host = opts.host || document.body;
     const inputId = opts.inputId || null;
 
     const overlay = buildModal(templateId, host);
     if (!overlay) {
-      console.error(`[csv-import] template #${templateId} not found`);
+      console.error(`[csv-modal] template #${templateId} not found`);
       return null;
     }
     const dom = collectDom(overlay);
@@ -371,10 +371,10 @@
     return { openForFile, open, close };
   }
 
-  global.CsvImport = { init };
+  global.CsvModal = { init };
 
   // Auto-bootstrap on the app pages (train/test): template + file input must exist.
-  if (document.getElementById("csv-import-template") && document.getElementById("control-input")) {
-    init({ templateId: "csv-import-template", inputId: "control-input", role: document.body.dataset.page });
+  if (document.getElementById("csv-modal-template") && document.getElementById("control-input")) {
+    init({ templateId: "csv-modal-template", inputId: "control-input", role: document.body.dataset.page });
   }
 })(window);

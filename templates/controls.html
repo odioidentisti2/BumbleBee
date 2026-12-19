@@ -1,3 +1,102 @@
+<style>
+  .controls {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 25px;
+    padding: 50px;
+  }
+
+  .controls[inert] {
+    opacity: 0.5;
+  }
+
+  .control-file-input {
+    display: none;  /*hidden file input*/
+  }
+
+  .control-buttons {
+    background: transparent;
+    border: 1px solid var(--gray-border-strong);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .control-file-row {
+    height: 75px;
+    display: flex;
+    align-items: flex-end;
+    gap: 30px;
+  }
+
+  .control-file-label {
+    width: 75px;
+    height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .control-file-label svg {
+    width: 70%;
+    height: 70%;
+    fill: var(--orange);
+  }
+
+  .control-file-label.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .control-run-row {
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+
+  .control-run-button {
+    width: 240px;
+    height: 100px;
+    font-size: larger;
+    letter-spacing: inherit;  /*why does not inherit it from body?*/
+    font-family: inherit;
+  }
+
+  .control-run-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .control-gear-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .control-gear-button[hidden] {
+    display: none;
+  }
+
+  .control-gear-button svg {
+    width: 100%;
+    height: 100%;
+    fill: var(--gray-disabled);
+  }
+
+  .control-gear-button:hover svg {
+    fill: var(--muted);
+  }
+</style>
+
 <input id="control-input" class="control-file-input" type="file" accept="{{ accept_types }}">
 <div class="control-file-row">
   <label for="control-input" class="control-file-label control-buttons">

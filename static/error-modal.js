@@ -5,17 +5,17 @@
 .error-modal-overlay {
   position: fixed; inset: 0; display: none;
   align-items: center; justify-content: center;
-  background: rgba(10, 18, 26, 0.7); z-index: 1000;
+  background: var(--overlay-bg); z-index: 1000;
 }
 .error-modal-overlay.is-open { display: flex; }
 .error-modal {
   width: min(560px, 92vw); max-height: 84vh; display: grid;
-  grid-template-rows: auto 1fr auto; background: #fff;
-  color: var(--charcoal, #17232d); border: 1px solid var(--line-gray, #8a939b);
+  grid-template-rows: auto 1fr auto; background: var(--white);
+  color: var(--charcoal); border: 1px solid var(--gray-border-strong);
   border-radius: 12px; overflow: hidden; font-family: system-ui;
 }
 .error-modal-header {
-  background: var(--teal1, #a6ceca); padding: 12px 16px; font-weight: 500;
+  background: var(--teal1); padding: 12px 16px; font-weight: 500;
 }
 .error-modal-message {
   margin: 0; padding: 16px; overflow: auto; white-space: pre-wrap;
@@ -25,11 +25,11 @@
   display: flex; justify-content: flex-end; padding: 12px 16px;
 }
 .error-modal-ok {
-  padding: 6px 18px; border: 1px solid var(--line-gray, #8a939b);
-  border-radius: 6px; background: #fff; color: inherit;
+  padding: 6px 18px; border: 1px solid var(--gray-border-strong);
+  border-radius: 6px; background: var(--white); color: inherit;
   font: inherit; cursor: pointer;
 }
-.error-modal-ok:hover { background: var(--gray2, #e8ecef); }`;
+.error-modal-ok:hover { background: var(--gray-hover); }`;
 
   let overlay = null;
   let messageNode = null;

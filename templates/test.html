@@ -7,7 +7,7 @@
   <title>Tox-Bumblebee: Test</title>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/color-map.css">
-  <link rel="stylesheet" href="/static/csv-import.css">
+  <link rel="stylesheet" href="/static/csv-modal.css">
   <!-- <link rel="stylesheet" href="/static/split-transition.css"> -->
 </head>
 
@@ -20,8 +20,8 @@
 
   {% include "header.html" %}
 
-  <template id="csv-import-template">
-  {% include "csv-import.html" %}
+  <template id="csv-modal-template">
+  {% include "csv-modal.html" %}
   </template>
 
   <main class="main-split">
@@ -29,10 +29,7 @@
       {% set accept_types = ".csv,.pt" %}
       {% include "controls.html" %}
     </section>
-    <section class="panel console">
-      <div class="console-prompt"></div>
-      <pre class="console-log"></pre>
-    </section>
+    {% include "console.html" %}
   </main>
 
   {% set nav = {    
@@ -41,10 +38,9 @@
   } %}
   {% include "footer.html" %}
 
-  <script src="/static/shared.js"></script>
   <script src="/static/console.js"></script>
   <script src="/static/controls.js"></script>
-  <script src="/static/csv-import.js"></script>
+  <script src="/static/csv-modal.js"></script>
   <script src="/static/error-modal.js"></script>
 </body>
 

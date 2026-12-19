@@ -29,12 +29,12 @@ if (document.body.dataset.hasTrainedModel === "true") {
 document.addEventListener("dataset:selected", (event) => {
   datasetInfo = event.detail.dataset_info;
   csvHeaders = event.detail.csv_headers;
-  window.ParametersModal?.setDatasetSize(event.detail.total_rows);
+  window.ParamsModal?.setDatasetSize(event.detail.total_rows);
   refreshControls();
   refreshConsole({ dataset: datasetInfo, model });
 });
 
-gearButton?.addEventListener("click", () => window.ParametersModal?.open());
+gearButton?.addEventListener("click", () => window.ParamsModal?.open());
 
 document.addEventListener("model:selected", (event) => {
   model = event.detail;
@@ -78,7 +78,7 @@ runButton.addEventListener("click", async () => {
     model_name: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
   };
   if (document.body.dataset.page === "train")
-    body.train_config = window.ParametersModal?.values();
+    body.train_config = window.ParamsModal?.values();
 
   try {
     const response = await fetch(endpoint, {

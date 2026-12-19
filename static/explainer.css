@@ -20,8 +20,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-top: 1px solid var(--line-gray);
-  border-bottom: 1px solid var(--line-gray);
+  border-top: 1px solid var(--gray-border-strong);
+  border-bottom: 1px solid var(--gray-border-strong);
   padding: 10px 12px;
   background: var(--whitish);
 }
@@ -36,7 +36,7 @@
   font: inherit;
   color: var(--charcoal);
   background: var(--whitish);
-  border: 1px solid var(--line-gray);
+  border: 1px solid var(--gray-border-strong);
   border-radius: 6px;
   min-width: 220px;
   padding: 6px 10px;
@@ -44,7 +44,7 @@
 }
 
 .explainer-select:focus-visible {
-  outline: 2px solid var(--yellow);
+  outline: 2px solid var(--orange);
   outline-offset: 2px;
 }
 
@@ -70,7 +70,7 @@
 .row::after {
   content: "";
   margin: 6px 0;
-  border-top: 1px solid var(--line-gray);
+  border-top: 1px solid var(--gray-border-strong);
 }
 
 /* =========================
@@ -161,7 +161,7 @@
 }
 
 /* =========================
-   Colour-map legend (reuses the csv-import map widget)
+   Colour-map legend (reuses the csv-modal map widget)
    ========================= */
 .explainer-legend[hidden] {
   display: none;
@@ -180,7 +180,7 @@
 }
 
 /* Column 3 of the bar: neutral label, gradient, value — all on one centre line. */
-.csv-import-map-bar > .explainer-legend-axis {
+.csv-modal-map-bar > .explainer-legend-axis {
   grid-column: 3;
   display: inline-flex;
   flex-direction: column;
@@ -202,7 +202,7 @@
   margin-top: 4px;
 }
 
-.explainer-legend .csv-import-map-gradient {
+.explainer-legend .csv-modal-map-gradient {
   position: relative;
 }
 

@@ -1,25 +1,24 @@
 :root {
-  --whitish: #f5f6f4;
-  --charcoal: #17232d;
-  --yellow: #ffb20a;
-  --yellow-dark: #dc9400;  /* keep this even if unused */
-  --blue-night: #101e2a;
-  --console-ink: #61c279;
-  --gray1: #f7f9fb;
-  --gray2: #e8ecef;
-  --gray3: #c3c8ce;
-  --gray4: #a1a8af;
-  /* --cyan1: #bddcf4;
-  --cyan2: #8dc3ec; 
-  --green1: #C9F2D8;
-  --green2: #3FAF69; 
-  --green1: #CFF7D2;
-  --green2: #2E9C5D;
-  --green1: #A6CECA;
-  --green2: #6FA9A4;*/
+  --orange: #ffb20a;
+  --orange-dark: #dc9400;
   --teal1: #A6CECA;
   --teal2: #6FA9A4;
-  --line-gray: #8a939b;
+  --console: #101e2a;
+  --console-ink: #61c279;
+  --charcoal: #17232d;
+  --charcoal: #17232d;
+  --white: #ffffff;
+  --whitish: #f5f6f4;
+  --gray-hover: #e8ecef;
+  --gray-selected: #c3c8ce;
+  --gray-disabled: #a1a8af;
+  --gray-border-soft: var(--gray-hover);
+  --gray-border: #d4d9dd;
+  --gray-border-strong: #8a939b;
+  --muted: #5b6670;
+  --danger: #b00020;
+  --overlay-bg: rgba(10, 18, 26, 0.7);
+  --shadow: rgba(0, 0, 0, 0.3);
 }
 
 
@@ -88,7 +87,7 @@ body {
   width: 35px;
   height: 35px;
   border-radius: 50%;
-  border: 1px solid var(--line-gray);
+  border: 1px solid var(--gray-border-strong);
   display: grid;
   place-items: center;
   font-family: inherit;
@@ -129,117 +128,16 @@ body {
 .panel {
   position: relative;
   display: flex;
-  border-top: 1px solid var(--line-gray);
-  border-bottom: 1px solid var(--line-gray);
+  border-top: 1px solid var(--gray-border-strong);
+  border-bottom: 1px solid var(--gray-border-strong);
   min-height: 0;
   overflow: hidden;
 }
 
 /* =========================
-   Controls
+   Inert lock (run in progress)
    ========================= */
 
-.controls {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 25px;
-  padding: 50px;
-}
-
-.control-file-input {
-  display: none;  /*hidden file input*/
-}
-
-.control-buttons {
-  background: transparent;
-  border: 1px solid var(--line-gray);
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.control-file-row {
-  height: 75px;
-  display: flex;
-  align-items: flex-end;
-  gap: 30px;
-}
-
-.control-file-label {
-  width: 75px;
-  height: 75px;  
-  display: flex;
-  align-items: center;
-  justify-content: center;}
-
-.control-file-label svg {
-  width: 70%;
-  height: 70%;
-  fill: var(--yellow);
-}
-
-.control-file-label.is-disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.control-run-row {
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-
-.control-run-button {
-  width: 240px;
-  height: 100px;  
-  font-size: larger;
-  letter-spacing: inherit;  /*why does not inherit it from body?*/
-  font-family: inherit;
-}
-
-.control-run-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.control-gear-button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.control-gear-button[hidden] {
-  display: none;
-}
-
-.control-gear-button svg {
-  width: 100%;
-  height: 100%;
-  fill: var(--gray4);
-}
-
-.control-gear-button:hover svg {
-  fill: var(--line-gray);
-}
-
-/* .control-run-button:not(:disabled) {
-  animation: enable-flash 0.6s ease-out;
-}
-
-@keyframes enable-flash {
-  50% { box-shadow: 0 0 18px rgba(23, 35, 45, 0.55); }
-} */
-
-.controls[inert],
 .nav-bar[inert] {
   opacity: 0.5;
 }
@@ -256,7 +154,7 @@ body {
 }
 
 .console {
-  background: var(--blue-night);
+  background: var(--console);
   font-family: Terminal, monospace;
   color: var(--console-ink);
   text-decoration: none;
@@ -265,26 +163,6 @@ body {
   flex-direction: column;
   min-height: 0;
   padding: 15px;
-}
-
-.console-prompt {
-  padding: 35px;
-  /* white-space: pre-line; */
-}
-
-.console-prompt:empty {
-  display: none;
-}
-
-.console-log {
-  font-family: inherit;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word; 
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 35px;
 }
 
 .console-action {
@@ -298,18 +176,4 @@ body {
 .console-action:hover {
   text-shadow: 0 0 2px currentColor;
   text-decoration-color: currentColor;
-}
-
-.blink {
-  animation: crt-glow 1s ease-in-out infinite;
-}
-
-@keyframes crt-glow {
-  0%, 100% {
-    text-shadow: 0 0 0px currentColor;
-  }
-
-  50% {
-    text-shadow: 0 0 3px currentColor;
-  }
 }
