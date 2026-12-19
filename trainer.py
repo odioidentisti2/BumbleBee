@@ -23,7 +23,7 @@ class TrainConfig:
     # 'weight_decay': 1e-5,
     batch_size: int = 32
     epochs: int = 100
-    max_steps: int = 5**4
+    max_steps: int = 5*10**4
     early_stop: bool = False
 
 

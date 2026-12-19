@@ -157,7 +157,7 @@ def train(trainingset: Trainingset,
     ### Reproducibility
     # Should I end the deterministic behaviour after training?
     configure_reproducibility(device, deterministic=trainingset.is_binary)
-    logger.debug(f"\n(DETERMINISTIC algorithms = {trainingset.is_binary})")
+    logger.debug(f"\nDETERMINISTIC = {trainingset.is_binary}")
 
     model = Model(binary_map).to(device)
  
@@ -170,7 +170,7 @@ def train(trainingset: Trainingset,
 
     ### Train
     trainer = Trainer(binary_map, config)
-    logger.debug(f"PARAMETERS:\n{trainer.config}")
+    logger.debug(f"\nPARAMETERS:\n{pformat(trainer.config)}")
     logger.info("\nTraining...")
     trainer.train(model, trainingset, val_set=val_set)
 
@@ -294,12 +294,12 @@ if __name__ == "__main__":
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info(f"DEVICE: {get_device()}")
 
-    # dataset_info = datasets.logp
-    dataset_info = datasets.muta
+    dataset_info = datasets.logp
+    # dataset_info = datasets.muta
 
     model_name = None
-    # model_name = 'T4_LOGp_100e.pt'
-    # model_name = 'T4_MUTA_HINGE(-1,1)_100e.pt'
+    # model_name = 'logp.pt'
+    # model_name = 'muta.pt'
 
     # logger.debug("CV, MUTA, early stop")
 
