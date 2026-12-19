@@ -1,3 +1,6 @@
+import os
+os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':4096:8'  # cuda only
+
 import torch
 import base64
 import io
@@ -8,7 +11,7 @@ from trainer import Trainer, TrainConfig as TrainConfig
 from model import MAG
 from explainer_att import AttentionExplainer
 from explainer_ig import IGExplainer
-from reproducibility import configure_reproducibility
+import reproducibility
 
 # Utilities
 from pathlib import Path
@@ -155,8 +158,8 @@ def train(trainingset: Trainingset,
     device = get_device()
 
     ### Reproducibility
-    # Should I end the deterministic behaviour after training?
-    configure_reproducibility(device, deterministic=trainingset.is_binary)
+    # I should end deterministic after training
+    reproducibility.configure(deterministic=trainingset.is_binary)
     logger.debug(f"\nDETERMINISTIC = {trainingset.is_binary}")
 
     model = Model(binary_map).to(device)
