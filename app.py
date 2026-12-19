@@ -179,7 +179,7 @@ def run_training(body: dict):
             binary_map=dataset_info["binary_map"]
         )
         model.flip_colors = dataset_info["flip_colors"]
-        bumblebee.save(model, dataset_info['file_name'] + ".pt")  # DEBUG
+        bumblebee.save(model, '10e_' + dataset_info['file_name'] + ".pt")  # DEBUG
     except Exception as exc:
         show_exception(exc)
     session.model = model
