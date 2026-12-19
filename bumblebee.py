@@ -170,7 +170,7 @@ def train(trainingset: Trainingset,
 
     ### Train
     trainer = Trainer(binary_map, config)
-    logger.debug(f"\nPARAMETERS:\n{pformat(trainer.config)}")
+    logger.debug(f"\n{pformat(trainer.config)}")
     logger.info("\nTraining...")
     trainer.train(model, trainingset, val_set=val_set)
 
@@ -294,8 +294,8 @@ if __name__ == "__main__":
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info(f"DEVICE: {get_device()}")
 
-    dataset_info = datasets.logp
-    # dataset_info = datasets.muta
+    # dataset_info = datasets.logp
+    dataset_info = datasets.muta
 
     model_name = None
     # model_name = 'logp.pt'
