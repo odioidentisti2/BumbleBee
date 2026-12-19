@@ -1,6 +1,7 @@
 const runButton = document.getElementById("controlButton");
 const nextButton = document.querySelector(".nav-next");
 const fileInput = document.getElementById("control-input");
+const gearButton = document.getElementById("parametersButton");
 const regions = document.querySelectorAll(".controls, .nav-bar");
 const setRunning = (running) => regions.forEach((el) => (el.inert = running));
 
@@ -14,6 +15,7 @@ function refreshControls() {
   const page = document.body.dataset.page;
   const ready = page === "train" ? Boolean(datasetInfo) : Boolean(datasetInfo && model);
   runButton.disabled = !ready;
+  if (gearButton) gearButton.hidden = !ready;
   // nextButton.disabled = true;
 }
 
@@ -27,9 +29,12 @@ if (document.body.dataset.hasTrainedModel === "true") {
 document.addEventListener("dataset:selected", (event) => {
   datasetInfo = event.detail.dataset_info;
   csvHeaders = event.detail.csv_headers;
+  window.ParametersModal?.setDatasetSize(event.detail.total_rows);
   refreshControls();
   refreshConsole({ dataset: datasetInfo, model });
 });
+
+gearButton?.addEventListener("click", () => window.ParametersModal?.open());
 
 document.addEventListener("model:selected", (event) => {
   model = event.detail;
@@ -72,6 +77,8 @@ runButton.addEventListener("click", async () => {
     csv_headers: csvHeaders,
     model_name: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
   };
+  if (document.body.dataset.page === "train")
+    body.train_config = window.ParametersModal?.values();
 
   try {
     const response = await fetch(endpoint, {

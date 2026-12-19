@@ -24,6 +24,7 @@ def is_numeric(labels):
 def preview_csv(path, limit=100):
     """One dict per column: header, values, is_numeric, is_binary, and
     distinct_labels (the ≤2 distinct labels, or None when there are more).
+    Returns (columns, total_rows): total_rows is the number of data rows in the file.
     """
     with open(path, 'r', encoding='utf-8-sig', newline='') as f:
         reader = csv.reader(f)
@@ -39,7 +40,7 @@ def preview_csv(path, limit=100):
             'is_binary': len(label_set) == 2,
             'distinct_labels': sorted(label_set) if len(label_set) <= 2 else None
         })
-    return columns
+    return columns, len(rows)
 
 
 def read_csv(path, headers: dict, split=None):

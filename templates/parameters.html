@@ -1,52 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Training parameters — mockup</title>
 <style>
-  :root {
-    --charcoal: #17232d;
-    --yellow: #ffb20a;
-    --gray1: #f7f9fb;
-    --gray2: #e8ecef;
-    --gray3: #c3c8ce;
-    --gray4: #a1a8af;
-    --teal1: #A6CECA;
-    --teal2: #6FA9A4;
-    --line-gray: #8a939b;
-
+  .tp-overlay {
     --tp-white: #ffffff;
     --tp-ink: var(--charcoal);
     --tp-muted: #5b6670;
     --tp-border: #d4d9dd;
     --tp-overlay-bg: rgba(10, 18, 26, 0.7);
-  }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    height: 100vh;
-    display: grid;
-    place-items: center;
-    background: var(--gray2);
-    font-family: "Cascadia Code", "JetBrains Mono", "Fira Code", "Consolas", "Menlo", monospace;
-    letter-spacing: 0.1em;
-    color: var(--charcoal);
-  }
-
-  /* =========================
-     Overlay + modal frame (matches csv-import)
-     ========================= */
-  .tp-overlay {
+    /* =========================
+       Overlay + modal frame (matches csv-import)
+       ========================= */
     position: fixed;
     inset: 0;
-    display: flex;               /* mockup: always open */
+    display: none;
     align-items: center;
     justify-content: center;
     background: var(--tp-overlay-bg);
     z-index: 1000;
   }
+  .tp-overlay.is-open { display: flex; }
 
   .tp-modal {
     font-family: system-ui;
@@ -162,49 +133,50 @@
   }
   .tp-btn:hover { filter: brightness(0.96); }
 </style>
-</head>
-<body>
 
-<div class="tp-overlay">
-  <div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="tp-title">
-    <div class="tp-header">
-      <div class="tp-title" id="tp-title">Training parameters</div>
-    </div>
+<div class="tp-overlay" id="tp-overlay"
+     data-default-lr="{{ train_cfg.lr }}"
+     data-default-batch="{{ train_cfg.batch_size }}"
+     data-default-epochs="{{ train_cfg.epochs }}">
+   <div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="tp-title">
+     <div class="tp-header">
+       <div class="tp-title" id="tp-title">Training parameters</div>
+     </div>
 
-    <div class="tp-body">
-      <div class="tp-row">
-        <label class="tp-label" for="tp-lr">Learning rate</label>
-        <input class="tp-input" id="tp-lr" type="number" min="0.00001" max="0.01" step="0.00001" value="1e-4"
-               inputmode="none" title="Log ladder: 0.00001–0.01">
-        <span></span>
-      </div>
+     <div class="tp-body">
+       <div class="tp-row">
+         <label class="tp-label" for="tp-lr">Learning rate</label>
+        <input class="tp-input" id="tp-lr" type="number" min="0.00001" max="0.01" step="0.00001"
+                inputmode="none" title="Log ladder: 0.00001–0.01">
+         <span></span>
+       </div>
 
-      <div class="tp-row">
-        <label class="tp-label" for="tp-batch">Batch size</label>
-        <input class="tp-input" id="tp-batch" type="number" min="1" max="128" step="1" value="32"
-               inputmode="none" title="Power of two: 1–128 (use arrows)">
-        <span></span>
-      </div>
+       <div class="tp-row">
+         <label class="tp-label" for="tp-batch">Batch size</label>
+        <input class="tp-input" id="tp-batch" type="number" min="1" max="128" step="1"
+                inputmode="none" title="Power of two: 1–128 (use arrows)">
+         <span></span>
+       </div>
 
-      <div class="tp-row tp-epochs-row">
-        <label class="tp-label" for="tp-epochs">Epochs</label>
-        <div class="tp-epochs-top">
-          <input class="tp-input" id="tp-epochs" type="number" min="1" step="1" value="645">
-          <span class="tp-default">
-            <math>
+       <div class="tp-row tp-epochs-row">
+         <label class="tp-label" for="tp-epochs">Epochs</label>
+         <div class="tp-epochs-top">
+          <input class="tp-input" id="tp-epochs" type="number" min="1" step="1">
+           <span class="tp-default">
+             <math>
               <mo>≈ </mo>
               <mfrac>
                 <mrow><mi>steps</mi><mo>×</mo><mi>batch size</mi></mrow>
                 <mi>dataset size</mi>
               </mfrac>
             </math>
-          </span>
-        </div>
-        <span class="tp-default" id="tp-epochs-default">Default:</span>
-      </div>
-    </div>
+           </span>
+         </div>
+         <span class="tp-default" id="tp-epochs-default">Default:</span>
+       </div>
+     </div>
 
-    <div class="tp-actions">
+     <div class="tp-actions">
       <button type="button" class="tp-btn tp-reset" id="tp-reset">Reset</button>
       <button type="button" class="tp-btn tp-ok" id="tp-ok">OK</button>
     </div>
@@ -212,21 +184,28 @@
 </div>
 
 <script>
-  // ---- Mockup data (layout only; not wired) ----
-  const DATASET_SIZE   = 1000;      // number of training molecules
-  const TARGET_UPDATES = 20000;     // fixed update budget (hidden anchor)
-  const DEFAULTS = { batch: 32, lr: 0.0001 };
+(function () {
+  const overlay = document.getElementById('tp-overlay');
+  if (!overlay) return;
 
-  const batchInput  = document.getElementById('tp-batch');
-  const lrInput     = document.getElementById('tp-lr');
-  const epochsInput = document.getElementById('tp-epochs');
-  const defaultHint = document.getElementById('tp-epochs-default');
+  const DEFAULTS = {
+    lr: Number(overlay.dataset.defaultLr),
+    batch: Number(overlay.dataset.defaultBatch),
+    epochs: Number(overlay.dataset.defaultEpochs),
+  };
+  const TARGET_UPDATES = 20000;   // fixed update budget (hidden anchor)
 
-  let epochsEdited = false;
+  const lrInput     = overlay.querySelector('#tp-lr');
+  const batchInput  = overlay.querySelector('#tp-batch');
+  const epochsInput = overlay.querySelector('#tp-epochs');
+  const defaultHint = overlay.querySelector('#tp-epochs-default');
 
   // Batch size: powers of two (1..128); learning rate: 1-2-5 log ladder.
   const BATCH_OPTIONS = [1, 2, 4, 8, 16, 32, 64, 128];
   const LR_OPTIONS = [0.00001, 0.00002, 0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01];
+
+  let datasetSize = null;   // training-set row count, pushed by controls.js
+  let epochsEdited = false;
   let lastBatch = DEFAULTS.batch;
   let lastLr = DEFAULTS.lr;
 
@@ -237,15 +216,19 @@
     input.addEventListener('paste', (e) => e.preventDefault());
   }
 
-  const stepsPerEpoch = () => Math.max(1, Math.floor(DATASET_SIZE / Number(batchInput.value)));
+  const stepsPerEpoch = () =>
+    datasetSize ? Math.max(1, Math.floor(datasetSize / Number(batchInput.value))) : null;
 
   function updateDefault() {
-    if (!epochsEdited) epochsInput.value = Math.max(1, Math.round(TARGET_UPDATES / stepsPerEpoch()));
+    if (!epochsEdited && datasetSize)
+      epochsInput.value = Math.max(1, Math.round(TARGET_UPDATES / stepsPerEpoch()));
     updateStepsLabel();
   }
 
   function updateStepsLabel() {
-    const steps = stepsPerEpoch() * Math.max(1, Number(epochsInput.value) || 1);
+    const spe = stepsPerEpoch();
+    if (spe === null) { defaultHint.textContent = ''; return; }
+    const steps = spe * Math.max(1, Number(epochsInput.value) || 1);
     defaultHint.textContent = epochsEdited
       ? `${steps.toLocaleString('en-US')} steps`
       : `Default: ${TARGET_UPDATES.toLocaleString('en-US')} steps`;
@@ -262,6 +245,16 @@
     const i = LR_OPTIONS.indexOf(lastLr);
     lastLr = LR_OPTIONS[Math.min(LR_OPTIONS.length - 1, Math.max(0, i + dir))];
     lrInput.value = lastLr.toExponential();
+  }
+
+  function applyDefaults() {
+    lastBatch = DEFAULTS.batch;
+    lastLr = DEFAULTS.lr;
+    batchInput.value = DEFAULTS.batch;
+    lrInput.value = DEFAULTS.lr.toExponential();
+    epochsInput.value = DEFAULTS.epochs;
+    epochsEdited = false;
+    updateDefault();
   }
 
   lockTyping(batchInput);
@@ -296,20 +289,31 @@
     updateStepsLabel();
   });
 
-  // Reset -> back to default mode
-  document.getElementById('tp-reset').addEventListener('click', () => {
-    lastBatch = DEFAULTS.batch;
-    lastLr = DEFAULTS.lr;
-    batchInput.value = DEFAULTS.batch;
-    lrInput.value = DEFAULTS.lr.toExponential();
-    epochsEdited = false;
-    updateDefault();
+  overlay.querySelector('#tp-reset').addEventListener('click', applyDefaults);
+  overlay.querySelector('#tp-ok').addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) close();
   });
 
-  document.getElementById('tp-ok').addEventListener('click', () => console.log('OK (mockup)'));
+  function open()  { overlay.classList.add('is-open'); }
+  function close() { overlay.classList.remove('is-open'); }
 
-  // Init
-  updateDefault();
+  function values() {
+    return {
+      lr: Number(lrInput.value),
+      batch_size: Number(batchInput.value),
+      epochs: Math.max(1, Math.round(Number(epochsInput.value) || DEFAULTS.epochs)),
+    };
+  }
+
+  // `total_rows` comes from the CSV preview (dataset:selected detail).
+  function setDatasetSize(totalRows) {
+    datasetSize = totalRows;
+    updateDefault();
+  }
+
+  applyDefaults();
+  window.ParametersModal = { open, close, values, setDatasetSize };
+})();
 </script>
-</body>
-</html>

@@ -112,6 +112,7 @@ def train(request: Request):
         "train.html",
         {"request": request,
          "device": str(DEVICE_NAME),
+         "train_cfg": bumblebee.TrainConfig(),
          "source": arrival_path(request)},
     )
 
@@ -170,16 +171,18 @@ def run_training(body: dict):
     dataset_info = body["dataset_info"]
     csv_headers = body["csv_headers"]
     try:
+        config = bumblebee.TrainConfig(**body.get("train_config", {}))
         trainingset = bumblebee.load_dataset(
             dataset_info['file_name'],
             csv_headers,
             kind="Training",
         )
         model = bumblebee.train(trainingset,
-            binary_map=dataset_info["binary_map"]
+            binary_map=dataset_info["binary_map"],
+            config=config,
         )
         model.flip_colors = dataset_info["flip_colors"]
-        bumblebee.save(model, '10e_' + dataset_info['file_name'] + ".pt")  # DEBUG
+        bumblebee.save(model, dataset_info['file_name'] + ".pt")  # DEBUG
     except Exception as exc:
         show_exception(exc)
     session.model = model
@@ -212,7 +215,7 @@ def csv_preview(body: dict):
     limit = 100
     try:
         path = bumblebee.get_path(body["file_name"])
-        columns = input_data.preview_csv(path, limit)
+        columns, total_rows = input_data.preview_csv(path, limit)
         for col in columns:
             if col['is_binary']:
                 low, high = col['distinct_labels']
@@ -220,7 +223,7 @@ def csv_preview(body: dict):
     except Exception as exc:
         show_exception(exc)
     return {"columns": columns,
-            'limit' : limit}
+            'total_rows': total_rows}
 
 
 # Output console

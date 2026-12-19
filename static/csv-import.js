@@ -70,7 +70,7 @@
       role: role === "test" ? "test" : "train",
       file: null,
       columns: [],
-      limit: 0,
+      total_rows: 0,
       fields: { smiles: null, target: null, id: null },
       activeTab: "smiles",
       isBinary: null,     // null: no target column, or a target error
@@ -159,8 +159,8 @@
         .join("")}</tr>`;
     }
 
-    // Backend caps `values` at `limit`; a full page means there may be more.
-    dom.tbody.innerHTML = state.limit && shown >= state.limit
+    // Backend caps the preview rows; fewer shown than total means there are more.
+    dom.tbody.innerHTML = state.total_rows && shown < state.total_rows
       ? `${body}<tr class="csv-import-more"><td colspan="${state.columns.length}">. . .</td></tr>`
       : body;
   }
@@ -251,6 +251,7 @@
             flip_colors: flippedFlag(state),
           },
           csv_headers,
+          total_rows: state.total_rows,
         },
       }),
     );
@@ -330,7 +331,7 @@
       state = createState(role);
       state.file = file;
 
-      let columns, limit;
+      let columns, total_rows;
       try {
         const response = await fetch("/api/csv/preview", {
           method: "POST",
@@ -341,7 +342,7 @@
           const result = await response.json().catch(() => ({}));
           throw new Error(result.detail || "Could not read the CSV file.");
         }
-        ({ columns, limit } = await response.json());
+        ({ columns, total_rows } = await response.json());
       } catch (error) {
         if (global.showError) global.showError(error.message);
         else console.error(error);
@@ -349,7 +350,7 @@
       }
 
       state.columns = columns;
-      state.limit = limit;
+      state.total_rows = total_rows;
       dom.title.textContent = `Preview: ${file.name}`;
       render(state, dom);
       open();

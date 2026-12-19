@@ -38,7 +38,7 @@
 body {
   height: 100vh;
   min-width: 1020px;  /* [ 240 (run button) + 100 (padding) ] * 3 (split 1fr 2 fr) */
-  min-height: 530px;
+  min-height: 600px;
   display: grid;
   grid-template-rows: 75px 1fr 50px;  /* header, main, nav bar */
   background: var(--whitish);
@@ -183,11 +183,15 @@ body {
   pointer-events: none;
 }
 
+.control-run-row {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
 .control-run-button {
   width: 240px;
   height: 100px;  
-  align-self: center;
-  justify-self: center;
   font-size: larger;
   letter-spacing: inherit;  /*why does not inherit it from body?*/
   font-family: inherit;
@@ -196,6 +200,35 @@ body {
 .control-run-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.control-gear-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.control-gear-button[hidden] {
+  display: none;
+}
+
+.control-gear-button svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--gray4);
+}
+
+.control-gear-button:hover svg {
+  fill: var(--line-gray);
 }
 
 /* .control-run-button:not(:disabled) {
