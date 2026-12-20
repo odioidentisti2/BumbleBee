@@ -1,22 +1,30 @@
 import csv
 import math
+import re
 
 
-def is_blank(cell):
-    return cell is None or not cell.isprintable() or not cell.strip()
+def is_blank(string):
+    return string is None or not string.isprintable() or not string.strip()
 
+def is_smiles_like(string):
+    """Loose check for SMILES notation. """
+    SMILES_LIKE_RE = re.compile(
+        r'^(?:Cl|Br|\[[^\]]+\]|[BCNOPSFIbcnops]|\*)'
+        r'(?:(?:Cl|Br|\[[^\]]+\]|[BCNOPSFIbcnops]|\*)|[0-9]|%[0-9]{2}|[-=#:$~\/\\<>+()\[\].@])*$'
+    )
+    return bool(SMILES_LIKE_RE.match(string.strip()))
 
-def distinct_labels(values):
+def distinct_labels(strings):
     """Distinct non-blank values (as a set)."""
-    return {v for v in values if not is_blank(v)}
+    return {v for v in strings if not is_blank(v)}
 
 
-def is_numeric(labels):
-    """Every label parses as a finite number (blanks already excluded)."""
-    if not labels:
+def is_numeric(strings):
+    """Every label parses as a finite number."""
+    if not strings:
         return False
     try:
-        return all(math.isfinite(float(v)) for v in labels)
+        return all(math.isfinite(float(v)) for v in strings)
     except (TypeError, ValueError):
         return False
 
@@ -32,13 +40,15 @@ def preview_csv(path, limit=100):
         rows = list(reader)
     columns = []
     for idx, header in enumerate(headers):
-        label_set = distinct_labels(row[idx] if idx < len(row) else '' for row in rows)
+        cells = [row[idx] if idx < len(row) else '' for row in rows]
+        label_set = distinct_labels(cells)
         columns.append({
             'header': header,
-            'values': [row[idx] if idx < len(row) else '' for row in rows[:limit]],
+            'values': cells[:limit],
             'is_numeric': is_numeric(label_set),
             'is_binary': len(label_set) == 2,
-            'distinct_labels': sorted(label_set) if len(label_set) <= 2 else None
+            'distinct_labels': sorted(label_set) if 0 < len(label_set) <= 2  else None,
+            'bad_smiles': next((c for c in cells if not is_smiles_like(c)), None),
         })
     return columns, len(rows)
 

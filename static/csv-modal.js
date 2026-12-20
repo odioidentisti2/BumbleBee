@@ -33,23 +33,18 @@
 
     const col = state.columns[state.fields.target];
     if (!col) return;
-    if (col.is_binary) {
+
+    if (state.role === "test") { 
+      if (col.distinct_labels != null || col.is_numeric) return;
+    } else if (col.is_binary) {  //TRAIN
       state.isBinary = true;
       state.legend = col.legend;
       return;
-    }
-    if (col.is_numeric) {
+    } else if (col.is_numeric) {
       state.isBinary = false;
       return;
     }
-    const n = col.distinct_labels ? col.distinct_labels.length : null;
-    if (n === 0) {
-      state.targetError = "Target column is empty.";
-    } else if (n === 1) {
-      state.targetError = `Target has a single class ("${col.distinct_labels[0]}") and is not numeric-only.`;
-    } else {
-      state.targetError = "Target has more than two classes and is not numeric-only.";
-    }
+    state.targetError = "Target is neither binary nor numeric-only.";
   }
 
   function binaryMap(state) {
@@ -64,6 +59,13 @@
     return state.role === "train" && state.isBinary === false && state.flip_colors;
   }
 
+  function smilesWarning(state) {
+    if (state.fields.smiles == null) return null;
+    const col = state.columns[state.fields.smiles];
+    if (!col || col.bad_smiles == null) return null;
+    return `The SMILES column contains non SMILES-like cells ${col.bad_smiles}, continue anyway?`;
+  }
+
   // ---------- State helpers ----------
   function createState(role) {
     return {
@@ -73,9 +75,9 @@
       total_rows: 0,
       fields: { smiles: null, target: null, id: null },
       activeTab: "smiles",
-      isBinary: null,     // null: no target column, or a target error
+      isBinary: null,     // train only: true/false once a target is set
       targetError: null,
-      legend: null,       // legend for the selected binary target
+      legend: null,       // train only: legend for the selected binary target
       flip_colors: false,
     };
   }
@@ -121,6 +123,7 @@
       thead: overlay.querySelector(".csv-modal-table thead"),
       tbody: overlay.querySelector(".csv-modal-table tbody"),
       tabs,
+      warning: overlay.querySelector(".csv-modal-warning"),
       task: overlay.querySelector(".csv-modal-task"),
       taskValue: overlay.querySelector(".csv-modal-task-value"),
       map: overlay.querySelector(".csv-modal-map"),
@@ -167,13 +170,14 @@
 
   function renderTask(state, dom) {
     const hasTarget = state.fields.target != null;
-    dom.task.classList.toggle("is-hidden", !hasTarget);
-    if (!hasTarget) {
+    const isError = Boolean(state.targetError);
+    const showTask = hasTarget && (state.role === "train" || isError);
+    dom.task.classList.toggle("is-hidden", !showTask);
+    if (!showTask) {
       dom.map.classList.remove("is-visible");
       return;
     }
 
-    const isError = Boolean(state.targetError);
     const isBinary = state.isBinary === true && Boolean(state.legend);
     const isRegression = state.isBinary === false;
     dom.taskValue.textContent = isError
@@ -231,6 +235,9 @@
     }
 
     renderTable(state, dom);
+    const warning = smilesWarning(state);
+    dom.warning.classList.toggle("is-hidden", !warning);
+    dom.warning.textContent = warning || "";
     renderTask(state, dom);
     dom.ok.disabled = !isReady(state);
   }

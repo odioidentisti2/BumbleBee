@@ -125,7 +125,7 @@ class _Dataset(PyGDataset):
         self.graphs = []      # valid graphs
         self.label_set = input_data.distinct_labels(labels)
         self.is_binary = (len(self.label_set) == 2)
-        self.is_numeric = input_data.is_numeric(labels)
+        self.is_numeric = input_data.is_numeric(self.label_set)
         
         for i, smiles in enumerate(smiles_list):
 

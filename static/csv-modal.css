@@ -228,6 +228,12 @@
 .csv-modal-task-value.is-error {
   color: var(--danger);
 }
+.csv-modal-warning {
+  color: var(--danger);
+}
+.csv-modal-warning.is-hidden {
+  display: none;
+}
 
 /* Toggle switch */
 .csv-modal-map-switch-row {
