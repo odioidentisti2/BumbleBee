@@ -180,7 +180,7 @@
 }
 
 /* Column 3 of the bar: neutral label, gradient, value — all on one centre line. */
-.csv-modal-map-bar > .explainer-legend-axis {
+.color-map-bar > .explainer-legend-axis {
   grid-column: 3;
   display: inline-flex;
   flex-direction: column;
@@ -202,7 +202,7 @@
   margin-top: 4px;
 }
 
-.explainer-legend .csv-modal-map-gradient {
+.explainer-legend .color-map-gradient {
   position: relative;
 }
 

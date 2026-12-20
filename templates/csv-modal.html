@@ -4,49 +4,53 @@
     <div class="csv-modal-role">Training set</div>
   </div>
   <div class="csv-modal-body">
-    <div class="csv-modal-tabs-row">
-      <div class="csv-modal-tabs" role="tablist">
-        <button type="button" class="csv-modal-tab is-active" data-tab="smiles" role="tab" aria-selected="true">
-          <span class="csv-modal-tab-name">SMILES<span class="csv-modal-tab-optional">(optional)</span></span>
-          <span class="csv-modal-tab-value"></span>
+    <div class="csv-tabs-row">
+      <div class="csv-tabs" role="tablist">
+        <button type="button" class="csv-tab is-active" data-tab="smiles" role="tab" aria-selected="true">
+          <span class="csv-tab-name">SMILES<span class="csv-tab-optional">(optional)</span></span>
+          <span class="csv-tab-value"></span>
         </button>
-        <button type="button" class="csv-modal-tab" data-tab="target" role="tab" aria-selected="false">
-          <span class="csv-modal-tab-name">TARGET<span class="csv-modal-tab-optional">(optional)</span></span>
-          <span class="csv-modal-tab-value"></span>
+        <button type="button" class="csv-tab" data-tab="target" role="tab" aria-selected="false">
+          <span class="csv-tab-name">TARGET<span class="csv-tab-optional">(optional)</span></span>
+          <span class="csv-tab-value"></span>
         </button>
-        <button type="button" class="csv-modal-tab" data-tab="id" role="tab" aria-selected="false">
-          <span class="csv-modal-tab-name">ID<span class="csv-modal-tab-optional">(optional)</span></span>
-          <span class="csv-modal-tab-value"></span>
+        <button type="button" class="csv-tab" data-tab="id" role="tab" aria-selected="false">
+          <span class="csv-tab-name">ID<span class="csv-tab-optional">(optional)</span></span>
+          <span class="csv-tab-value"></span>
         </button>
       </div>
-      <div class="csv-modal-hint-wrap">
-        <div class="csv-modal-hint">CSV column mapping</div>
+      <div class="csv-hint-wrap">
+        <div class="csv-hint">CSV column mapping</div>
       </div>
     </div>
-    <div class="csv-modal-table-wrap">
-      <table class="csv-modal-table">
+    <div class="csv-table-wrap">
+      <table class="csv-table">
         <thead></thead>
         <tbody></tbody>
       </table>
     </div>
-    <div class="csv-modal-warning csv-modal-task-line is-hidden"></div>
-    <div class="csv-modal-task is-hidden">
-      <div class="csv-modal-task-line">Prediction task: <span class="csv-modal-task-value"></span></div>
-      <div class="csv-modal-map">
-        <div class="csv-modal-map-bar">
-          <span class="csv-modal-map-label" data-map="zero"></span>
-          <span class="csv-modal-map-bit" data-map-bit="zero"></span>
-          <span class="csv-modal-map-gradient"></span>
-          <span class="csv-modal-map-bit" data-map-bit="one"></span>
-          <span class="csv-modal-map-label" data-map="one"></span>
+    <div class="csv-task is-hidden">
+      <div class="csv-task-line">Prediction task: <span class="csv-task-value"></span></div>
+      <div class="color-map">
+        <div class="color-map-bar">
+          <span class="color-map-label" data-map="zero"></span>
+          <span class="color-map-bit" data-map-bit="zero"></span>
+          <span class="color-map-gradient"></span>
+          <span class="color-map-bit" data-map-bit="one"></span>
+          <span class="color-map-label" data-map="one"></span>
         </div>
-        <div class="csv-modal-map-switch-row">
-          <label class="csv-modal-map-switch">
-            <input type="checkbox" class="csv-modal-map-toggle" disabled>
-            <span class="csv-modal-map-track" aria-hidden="true"></span>
+        <div class="csv-color-map-switch-row">
+          <label class="csv-color-map-switch">
+            <input type="checkbox" class="csv-color-map-toggle" disabled>
+            <span class="csv-color-map-track" aria-hidden="true"></span>
           </label>
         </div>
       </div>
+    </div>
+    <div class="csv-smiles-warning is-hidden">WARNING:
+      <span class="csv-smiles-warning-msg">SMILES column may contain non-SMILES cells (e.g.,
+        <span class="csv-smiles-warning-value"></span> )
+      </span>
     </div>
   </div>
   <div class="csv-modal-actions">

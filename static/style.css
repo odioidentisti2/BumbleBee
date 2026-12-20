@@ -16,7 +16,7 @@
   --gray-border: #d4d9dd;
   --gray-border-strong: #8a939b;
   --muted: #5b6670;
-  --danger: #b00020;
+  --error-ink: #b00020;
   --overlay-bg: rgba(10, 18, 26, 0.7);
   --shadow: rgba(0, 0, 0, 0.3);
 }

@@ -60,19 +60,19 @@
 /* =========================
    Column tabs
    ========================= */
-.csv-modal-tabs-row {
+.csv-tabs-row {
   display: flex;
   align-items: center;
   gap: 0;
   margin-bottom: 0;
 }
-.csv-modal-hint-wrap {
+.csv-hint-wrap {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
 }
-.csv-modal-tabs {
+.csv-tabs {
   display: flex;
   gap: 0;
   flex-wrap: wrap;
@@ -80,10 +80,10 @@
   position: relative;
   z-index: 1;
 }
-.csv-modal-tab + .csv-modal-tab {
+.csv-tab + .csv-tab {
   margin-left: -4px;
 }
-.csv-modal-tab {
+.csv-tab {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -99,7 +99,7 @@
   font: inherit;
   text-align: left;
 }
-.csv-modal-tab.is-active {
+.csv-tab.is-active {
   position: relative;
   z-index: 1;
   background: var(--white);
@@ -108,7 +108,7 @@
   border-right-color: var(--orange);
   box-shadow: inset 0 3px 0 var(--orange);
 }
-.csv-modal-tab.is-active::after {
+.csv-tab.is-active::after {
   content: "";
   position: absolute;
   left: 0;
@@ -117,23 +117,23 @@
   height: 1px;
   background: var(--white);
 }
-.csv-modal-tab-name {
+.csv-tab-name {
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
-.csv-modal-tab-optional {
+.csv-tab-optional {
   display: none;
   margin-left: 4px;
   font-size: 10px;
   font-style: italic;
   color: var(--gray-disabled);
 }
-.csv-modal-tab.is-optional .csv-modal-tab-optional {
+.csv-tab.is-optional .csv-tab-optional {
   display: inline;
 }
-.csv-modal-tab-value {
+.csv-tab-value {
   font-size: 13px;
   line-height: 18px;
   height: 18px;
@@ -143,13 +143,13 @@
   white-space: nowrap;
   max-width: 100%;
 }
-.csv-modal-tab-value.is-placeholder {
+.csv-tab-value.is-placeholder {
   white-space: pre;
   color: var(--muted);
 }
 
 /* Hint text */
-.csv-modal-hint {
+.csv-hint {
   font-size: 13px;
   color: var(--muted);
   margin: 0 auto;
@@ -158,7 +158,7 @@
 /* =========================
    Preview table
    ========================= */
-.csv-modal-table-wrap {
+.csv-table-wrap {
   position: relative;
   border: 1px solid var(--gray-border);
   border-top-right-radius: 8px;
@@ -166,13 +166,13 @@
   margin-bottom: 20px;
   overflow: auto;
 }
-.csv-modal-table {
+.csv-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
-.csv-modal-table th,
-.csv-modal-table td {
+.csv-table th,
+.csv-table td {
   border: 1px solid var(--gray-border-soft);
   width: 100px;
   padding: 6px 8px;
@@ -183,83 +183,92 @@
   font-size: 13px;
   /* font-family: "Cascadia Code", "JetBrains Mono", "Fira Code", "Consolas", "Menlo", monospace; */
 }
-.csv-modal-more td {
+.csv-more td {
   text-align: center;
   color: var(--muted);
 }
-.csv-modal-table th {
+.csv-table th {
   position: sticky;
   top: 0;
   background: var(--whitish);
   cursor: pointer;
 }
-.csv-modal-table th:hover {
+.csv-table th:hover {
   background: var(--gray-hover);
 }
-.csv-modal-table th.is-selected {
+.csv-table th.is-selected {
   background: var(--gray-selected);
 }
-.csv-modal-table th.is-locked {
+.csv-table th.is-locked {
   background: var(--gray-hover);
   color: var(--gray-disabled);
   cursor: not-allowed;
 }
-.csv-modal-table th.is-active-col {
+.csv-table th.is-active-col {
   box-shadow: inset 0 0 0 2px var(--orange);
 }
 
 /* =========================
-   Prediction task
+   Column selection feedback
    ========================= */
-.csv-modal-task {
+.csv-task {
   display: grid;
   gap: 10px;
 }
-.csv-modal-task.is-hidden {
+.csv-task.is-hidden,
+.csv-smiles-warning.is-hidden {
   display: none;
 }
-.csv-modal-task-line {
+.csv-task-line,
+.csv-smiles-warning {
   font-size: 14px;
+}
+.csv-task-line {
   font-weight: 700;
 }
-.csv-modal-task-value {
+.csv-task-value,
+.csv-smiles-warning {
   font-weight: 400;
 }
-.csv-modal-task-value.is-error {
-  color: var(--danger);
+.csv-task-value.is-error {
+  color: var(--error-ink);
 }
-.csv-modal-warning {
-  color: var(--danger);
+.csv-smiles-warning {
+  margin-top: 20px;
+  color: var(--error-ink);
 }
-.csv-modal-warning.is-hidden {
-  display: none;
+.csv-smiles-warning-msg {
+  color: var(--charcoal);
+}
+.csv-smiles-warning-value {
+  font-style: italic;
 }
 
 /* Toggle switch */
-.csv-modal-map-switch-row {
+.csv-color-map-switch-row {
   display: flex;
   justify-content: center;
   margin-top: 6px;
 }
-.csv-modal-map-switch {
+.csv-color-map-switch {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
 }
-.csv-modal-map-switch input {
+.csv-color-map-switch input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
-.csv-modal-map-track {
+.csv-color-map-track {
   position: relative;
   width: 34px;
   height: 18px;
   border-radius: 9999px;
   background: var(--gray-selected);
 }
-.csv-modal-map-track::after {
+.csv-color-map-track::after {
   content: "";
   position: absolute;
   top: 2px;
@@ -271,14 +280,14 @@
   box-shadow: 0 1px 2px var(--shadow);
   transition: transform 0.15s ease;
 }
-.csv-modal-map-toggle:checked + .csv-modal-map-track::after {
+.csv-color-map-toggle:checked + .csv-color-map-track::after {
   transform: translateX(16px);
 }
-.csv-modal-map-toggle:focus-visible + .csv-modal-map-track {
+.csv-color-map-toggle:focus-visible + .csv-color-map-track {
   outline: 2px solid var(--charcoal);
   outline-offset: 2px;
 }
-.csv-modal-map-toggle:disabled + .csv-modal-map-track {
+.csv-color-map-toggle:disabled + .csv-color-map-track {
   opacity: 0.45;
 }
 

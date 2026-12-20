@@ -44,7 +44,7 @@
       state.isBinary = false;
       return;
     }
-    state.targetError = "Target is neither binary nor numeric-only.";
+    state.targetError = "Target is neither binary nor numeric.";
   }
 
   function binaryMap(state) {
@@ -59,11 +59,10 @@
     return state.role === "train" && state.isBinary === false && state.flip_colors;
   }
 
-  function smilesWarning(state) {
+  function badSmiles(state) {
     if (state.fields.smiles == null) return null;
     const col = state.columns[state.fields.smiles];
-    if (!col || col.bad_smiles == null) return null;
-    return `The SMILES column contains non SMILES-like cells ${col.bad_smiles}, continue anyway?`;
+    return col ? col.bad_smiles : null;
   }
 
   // ---------- State helpers ----------
@@ -120,18 +119,19 @@
       overlay,
       title: overlay.querySelector(".csv-modal-title"),
       role: overlay.querySelector(".csv-modal-role"),
-      thead: overlay.querySelector(".csv-modal-table thead"),
-      tbody: overlay.querySelector(".csv-modal-table tbody"),
+      thead: overlay.querySelector(".csv-table thead"),
+      tbody: overlay.querySelector(".csv-table tbody"),
       tabs,
-      warning: overlay.querySelector(".csv-modal-warning"),
-      task: overlay.querySelector(".csv-modal-task"),
-      taskValue: overlay.querySelector(".csv-modal-task-value"),
-      map: overlay.querySelector(".csv-modal-map"),
+      warning: overlay.querySelector(".csv-smiles-warning"),
+      warningValue: overlay.querySelector(".csv-smiles-warning-value"),
+      task: overlay.querySelector(".csv-task"),
+      taskValue: overlay.querySelector(".csv-task-value"),
+      map: overlay.querySelector(".color-map"),
       mapZero: overlay.querySelector('[data-map="zero"]'),
       mapOne: overlay.querySelector('[data-map="one"]'),
       mapBitZero: overlay.querySelector('[data-map-bit="zero"]'),
       mapBitOne: overlay.querySelector('[data-map-bit="one"]'),
-      mapToggle: overlay.querySelector(".csv-modal-map-toggle"),
+      mapToggle: overlay.querySelector(".csv-color-map-toggle"),
       ok: overlay.querySelector(".csv-modal-ok"),
     };
   }
@@ -146,7 +146,7 @@
     dom.thead.innerHTML = `<tr>${state.columns
       .map((col, idx) => {
         const usedBy = owner[idx];
-        const classes = ["csv-modal-th"];
+        const classes = ["csv-th"];
         if (usedBy != null) classes.push("is-selected");
         if (usedBy != null && usedBy !== state.activeTab) classes.push("is-locked");
         if (usedBy === state.activeTab) classes.push("is-active-col");
@@ -164,7 +164,7 @@
 
     // Backend caps the preview rows; fewer shown than total means there are more.
     dom.tbody.innerHTML = state.total_rows && shown < state.total_rows
-      ? `${body}<tr class="csv-modal-more"><td colspan="${state.columns.length}">. . .</td></tr>`
+      ? `${body}<tr class="csv-more"><td colspan="${state.columns.length}">. . .</td></tr>`
       : body;
   }
 
@@ -225,7 +225,7 @@
       el.classList.toggle("is-optional", !required);
       el.setAttribute("aria-selected", state.activeTab === tab ? "true" : "false");
       const showPlaceholder = !filled && state.activeTab === tab;
-      const valueEl = el.querySelector(".csv-modal-tab-value");
+      const valueEl = el.querySelector(".csv-tab-value");
       valueEl.textContent = filled
         ? state.columns[state.fields[tab]].header
         : showPlaceholder
@@ -235,9 +235,9 @@
     }
 
     renderTable(state, dom);
-    const warning = smilesWarning(state);
-    dom.warning.classList.toggle("is-hidden", !warning);
-    dom.warning.textContent = warning || "";
+    const bad = state.targetError ? null : badSmiles(state);
+    dom.warning.classList.toggle("is-hidden", bad == null);
+    dom.warningValue.textContent = bad == null ? "" : `'${bad}'`;
     renderTask(state, dom);
     dom.ok.disabled = !isReady(state);
   }

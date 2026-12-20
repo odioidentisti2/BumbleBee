@@ -25,24 +25,24 @@
         {% endfor %}
       </select>
 
-      <div class="explainer-legend csv-modal-map is-visible{% if not legend.is_binary %} is-regression{% endif %}{% if legend.flipped %} is-gradient-flipped{% endif %}"
+      <div class="explainer-legend color-map is-visible{% if not legend.is_binary %} is-regression{% endif %}{% if legend.flipped %} is-gradient-flipped{% endif %}"
            id="explainer-legend" hidden>
-        <div class="csv-modal-map-bar">
-          <span class="csv-modal-map-label" data-map="zero">{{ legend.low_label }}</span>
+        <div class="color-map-bar">
+          <span class="color-map-label" data-map="zero">{{ legend.low_label }}</span>
           {% if legend.is_binary %}
-            <span class="csv-modal-map-bit" data-map-bit="zero">{{ "%+d" | format(legend.low_value) if legend.low_value != 0 else 0 }}</span>
+            <span class="color-map-bit" data-map-bit="zero">{{ "%+d" | format(legend.low_value) if legend.low_value != 0 else 0 }}</span>
           {% endif %}
           <span class="explainer-legend-axis">
             <span class="explainer-legend-neutral">neutral</span>
-            <span class="csv-modal-map-gradient">
+            <span class="color-map-gradient">
               <span class="explainer-legend-notch" aria-hidden="true"></span>
             </span>
             <span class="explainer-legend-mid">{{ "%.1f" | format(baseline) }}</span>
           </span>
           {% if legend.is_binary %}
-            <span class="csv-modal-map-bit" data-map-bit="one">{{ "%+d" | format(legend.high_value) if legend.high_value != 0 else 0 }}</span>
+            <span class="color-map-bit" data-map-bit="one">{{ "%+d" | format(legend.high_value) if legend.high_value != 0 else 0 }}</span>
           {% endif %}
-          <span class="csv-modal-map-label" data-map="one">{{ legend.high_label }}</span>
+          <span class="color-map-label" data-map="one">{{ legend.high_label }}</span>
         </div>
       </div>
     </div>

@@ -1,63 +1,63 @@
 /* =========================
    Colour map (binary / regression)
-   Shared by the csv-modal and the explainer legend.
+   Shared by the csv modal and the explainer legend.
    ========================= */
-.csv-modal-map {
-  --csv-map-low: #00ff00;
-  --csv-map-mid: #ffffff;
-  --csv-map-high: #ff0000;
+.color-map {
+  --color-map-low: #00ff00;
+  --color-map-mid: #ffffff;
+  --color-map-high: #ff0000;
 
   display: none;
   font-size: 14px;
 }
-.csv-modal-map.is-visible {
+.color-map.is-visible {
   display: block;
 }
-.csv-modal-map-bar {
+.color-map-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
   align-items: center;
   column-gap: 6px;
 }
-.csv-modal-map-bar > * {
+.color-map-bar > * {
   grid-row: 1;
 }
-.csv-modal-map-label {
+.color-map-label {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-style: italic;
 }
-.csv-modal-map-bit {
+.color-map-bit {
   font-weight: 700;
   min-width: 2.5ch;
   text-align: center;
 }
-.csv-modal-map [data-map="zero"] {
+.color-map [data-map="zero"] {
   grid-column: 1;
   justify-self: end;
   text-align: right;
 }
-.csv-modal-map [data-map-bit="zero"] {
+.color-map [data-map-bit="zero"] {
   grid-column: 2;
 }
-.csv-modal-map-gradient {
+.color-map-gradient {
   grid-column: 3;
   width: 160px;
   height: 1em;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--csv-map-low) 0%, var(--csv-map-mid) 50%, var(--csv-map-high) 100%);
+  background: linear-gradient(90deg, var(--color-map-low) 0%, var(--color-map-mid) 50%, var(--color-map-high) 100%);
   box-shadow: inset 0 0 0 1px var(--gray-border-strong);
 }
-.csv-modal-map [data-map-bit="one"] {
+.color-map [data-map-bit="one"] {
   grid-column: 4;
 }
-.csv-modal-map [data-map="one"] {
+.color-map [data-map="one"] {
   grid-column: 5;
   justify-self: start;
   text-align: left;
 }
-.csv-modal-map.is-gradient-flipped .csv-modal-map-gradient {
-  background: linear-gradient(90deg, var(--csv-map-high) 0%, var(--csv-map-mid) 50%, var(--csv-map-low) 100%);
+.color-map.is-gradient-flipped .color-map-gradient {
+  background: linear-gradient(90deg, var(--color-map-high) 0%, var(--color-map-mid) 50%, var(--color-map-low) 100%);
 }

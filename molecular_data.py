@@ -230,7 +230,7 @@ class Trainingset(_InjectedDataset):
                  ids: list[str] = []):
         super().__init__(smiles, labels, ids)
         if not self.is_binary and not self.is_numeric:
-            raise ValueError(f"Target is neither binary nor numeric-only.")
+            raise ValueError(f"Target is neither binary nor numeric.")
 
 
 class Testset(_Dataset):
