@@ -86,14 +86,18 @@ BOND_DIM = len(bond_features(_mol.GetBondWithIdx(0)))
 # ESA/data_loading/transforms.py > add_chemprop_features
 def smiles2mol(smiles):
     """Parse SMILES, strip salts, add Hs. Returns None if unusable."""
-    mol = Chem.MolFromSmiles(smiles)
-    if mol:
-        if '.' in smiles:
-            mol = SaltRemover().StripMol(mol)
-            if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
-                return
-            logger.info(f"Removed salts from: {smiles}")
-        return Chem.AddHs(mol)
+    if smiles:
+        mol = Chem.MolFromSmiles(smiles)
+        if mol:
+            if '.' in smiles:
+                # Should I use MolStandardize instead?
+                #from rdkit.Chem.MolStandardize import LargestFragmentChooser
+                #mol = LargestFragmentChooser(preferOrganic=True).choose(mol)
+                mol = SaltRemover().StripMol(mol, dontRemoveEverything=True))
+                if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
+                    return
+                logger.info(f" Removed salts from: {smiles}")
+            return Chem.AddHs(mol)
 
 def mol2graph(mol):
     if mol:
@@ -108,42 +112,38 @@ def mol2graph(mol):
 
 
 @dataclass(eq=False)
-class Structure:
+class Record:
     smiles: str
     id: str = ''
     label: str = ''
     target_str: str = ''
     mol: Chem.Mol | None = None
-    graph: Data | None = field(default=None, repr=False)
+    graph_idx: int | None = None  # DEBUG: used ONLY for indexing Testset.logits to output predictions!
 
 
 class _Dataset(PyGDataset):
+    MAX_LOG = 50
+
     def __init__(self, smiles_list, labels, ids):
         super().__init__()
         self.generator = reproducibility.torch_generator()
-        self.structures = []
+        self.records = []
         self.graphs = []      # valid graphs
-        self.label_set = input_data.distinct_labels(labels)
+        self.label_set = input_data.distinct_labels(labels)  # distinct non-blank labels
         self.is_binary = (len(self.label_set) == 2)
         self.is_numeric = input_data.is_numeric(self.label_set)
+        # binary and numeric checks BEFORE discarding for consistency with frontend
+        # (=> same inferred task)
         
+        invalid_count = 0
         for i, smiles in enumerate(smiles_list):
 
             mol = smiles2mol(smiles)
             
-            s = Structure(smiles=smiles, mol=mol)
-            if ids: s.id = ids[i]
-            if labels: s.label = labels[i]
-            self.structures.append(s)
-
-            # # Sanity check: label
-            # if labels:
-            #     label = labels[i]
-            #     if input_data.is_blank(label):
-            #         logger.info(f"[invalid TARGET] Discarded: {label}")
-            #         continue
-            #     else:
-            #         s.label = label
+            r = Record(smiles=smiles, mol=mol)
+            if ids: r.id = ids[i]
+            if labels: r.label = labels[i]
+            self.records.append(r)
 
             g = mol2graph(mol)
 
@@ -151,28 +151,41 @@ class _Dataset(PyGDataset):
             if not (g
                     and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
                     and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                logger.info(f"[invalid SMILES] Discarded: {smiles}")
+                if invalid_count < self.MAX_LOG:
+                    logger.info(f" [#{i+1}] Invalid SMILES: '{smiles}'")
+                elif invalid_count == self.MAX_LOG and self.MAX_LOG > 0:
+                    logger.info(" (and more...)")
+                invalid_count += 1
+                continue
+
+            # Sanity check: label
+            if labels and input_data.is_blank(r.label):
+                if invalid_count < self.MAX_LOG:
+                    logger.info(f" [#{i+1}] has blank TARGET")
+                elif invalid_count == self.MAX_LOG and self.MAX_LOG > 0:
+                    logger.info(" (and more...)")
+                invalid_count += 1
                 continue
 
             # Finalizing graph
-            s.graph = g
-            g.structure = s  # circular pointer!
+            g.record = r
             g.idx = len(self.graphs)
+            r.graph_idx = g.idx  # DEBUG: used ONLY for indexing Testset.logits to output predictions!
             self.graphs.append(g)
 
         if not self.graphs:
-            raise ValueError("No valid structures. Check input file.")
+            raise ValueError("No data, check input file.")
                 
     def set_target(self, binary_map=None):
         for g in self.graphs:
             if binary_map:
                 assert self.label_set.issubset(binary_map)
-                number = binary_map[g.structure.label]
-                g.structure.target_str = f"{number:+}" if number != 0 else "0"  # binary: signed numerical target label
+                number = binary_map[g.record.label]
+                g.record.target_str = f"{number:+}" if number != 0 else "0"  # binary: signed numerical target label
             else:
                 assert self.is_numeric
-                number = float(g.structure.label)
-                g.structure.target_str = g.structure.label  # regression: as is
+                number = float(g.record.label)
+                g.record.target_str = g.record.label  # regression: as is
             g.y = torch.tensor(number, dtype=torch.float)
 
     def len(self):
@@ -230,6 +243,7 @@ class Trainingset(_InjectedDataset):
                  ids: list[str] = []):
         super().__init__(smiles, labels, ids)
         if not self.is_binary and not self.is_numeric:
+            # WARNING: after discarding invalid SMILES, binary data can become unary,
             raise ValueError(f"Target is neither binary nor numeric.")
 
 
@@ -240,7 +254,7 @@ class Testset(_Dataset):
                  ids: list[str] = []):
         super().__init__(smiles, labels, ids)
         self.is_blind = not labels
-        self.logits = None  # To store predictions: aligned with graphs NOT with structures!
+        self.logits = None  # DEBUG: To store predictions: aligned with graphs NOT with records!
     
     def set_target(self, binary_map=None):
         if self.is_blind:

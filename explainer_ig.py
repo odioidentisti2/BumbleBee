@@ -122,7 +122,7 @@ def _aggregate_per_feature(attributions, graph):
         
     # Initialize feature-level importance tensors
     num_atoms = graph.x.shape[0]
-    num_bonds = graph.structure.mol.GetNumBonds()
+    num_bonds = graph.record.mol.GetNumBonds()
     atom_feat_importance = torch.zeros(num_atoms, atom_dim, device=attributions.device)
     bond_feat_importance = torch.zeros(num_bonds, bond_dim, device=attributions.device)
      
@@ -136,7 +136,7 @@ def _aggregate_per_feature(attributions, graph):
         atom_feat_importance[src] += src_attr[i]
         atom_feat_importance[dst] += dst_attr[i]        
         # Bonds
-        bond = graph.structure.mol.GetBondBetweenAtoms(src, dst)
+        bond = graph.record.mol.GetBondBetweenAtoms(src, dst)
         bond_idx = bond.GetIdx()
         bond_feat_importance[bond_idx] += edge_attr[i]
 
@@ -176,7 +176,7 @@ def _aggregate_per_edge(atom_importance, bond_importance, graph):
     for i in range(num_edges):
         src = src_idx[i].item()
         dst = dst_idx[i].item()
-        bond = graph.structure.mol.GetBondBetweenAtoms(src, dst)
+        bond = graph.record.mol.GetBondBetweenAtoms(src, dst)
         bond_idx = bond.GetIdx()
         
         # Each component divided by its count

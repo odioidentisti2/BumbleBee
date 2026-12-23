@@ -8,7 +8,7 @@
     batch: Number(overlay.dataset.defaultBatch),
     epochs: Number(overlay.dataset.defaultEpochs),
   };
-  const TARGET_UPDATES = 20000;   // fixed update budget (hidden anchor)
+  const TARGET_UPDATES = 1;   // fixed update budget (hidden anchor)
 
   const lrInput     = overlay.querySelector('#params-lr');
   const batchInput  = overlay.querySelector('#params-batch');

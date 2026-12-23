@@ -113,26 +113,22 @@ def load(model_name: str) -> Model:
 def load_dataset(file_name: str, 
                  csv_headers: dict,
                  kind: Literal["Training", "Test", "Validation"]):
+    # read input CSV
     logger.info(f"\n{kind} set: {file_name}")
-
-    # CSV
     path = get_path(file_name)
-    smiles, labels, ids, skipped = read_csv(path, csv_headers)
-    if smiles:
-        skipped_msg = ""
-        if skipped:
-            skipped_msg = f", of which {len(skipped)} were discarded (blank cells)"
-        logger.info(f" Parsed {len(smiles) + len(skipped)} rows" + skipped_msg)    
-    else:
-        raise ValueError("All rows were discarded: check the input file for blank cells.")
-
+    smiles, labels, ids = read_csv(path, csv_headers)
+    logger.info(f" Parsed {len(smiles)} rows")
+    
     logger.info("\nLoading...")
     if kind == "Training":
         dataset = Trainingset(smiles, labels, ids)
     else:
         dataset = Testset(smiles, labels, ids)
-        
-    logger.info(f" Loaded {len(dataset)} structures")
+
+    msg = f" Loaded {len(dataset)} structures"
+    if len(dataset) != len(smiles):
+        msg += f" ({len(smiles) - len(dataset)} discarded)"
+    logger.info(msg)
     return dataset
 
 

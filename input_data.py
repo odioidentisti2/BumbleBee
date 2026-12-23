@@ -38,6 +38,8 @@ def preview_csv(path, limit=100):
         reader = csv.reader(f)
         headers = next(reader, [])
         rows = list(reader)
+    if not rows:
+        raise ValueError("No data, check input file.")
     columns = []
     for idx, header in enumerate(headers):
         cells = [row[idx] if idx < len(row) else '' for row in rows]
@@ -66,30 +68,27 @@ def read_csv(path, headers: dict, split=None):
                 'split'  (optional): split label column.
         split: If given, keep only rows where the split column equals this value.
     Returns:
-        A (smiles, labels, ids, skipped) tuple:
+        A (smiles, labels, ids) tuple:
         - smiles: SMILES strings of the kept rows.
         - labels: target values of the kept rows ([] if no 'target' column).
         - ids: identifier values of the kept rows ([] if no 'id' column).
-        - skipped: indices of the rows dropped because a SMILES cell (always)
-          or a mapped target cell was blank.
-
     """
     smiles_key = headers['smiles']
     target_key = headers.get('target')
     id_key = headers.get('id')
-    split_key  = headers.get('split')
-    smiles, labels, ids, skipped = [], [], [], []
+    # split_key  = headers.get('split')
+    smiles, labels, ids = [], [], []
     with open(path, 'r', encoding='utf-8-sig', newline='') as f:
         reader = csv.DictReader(f)
-        for i, row in enumerate(reader):
-            if split and split_key and row[split_key] != split:
-                continue  # skip if wrong split
-            # Sanity check
-            if is_blank(row[smiles_key]) or \
-                target_key and is_blank(row[target_key]):
-                skipped.append(i)
-                continue
+        headers = reader.fieldnames
+        if headers and len(headers) != len(set(headers)):
+            raise ValueError("The CSV file contains duplicate headers.")
+        for row in reader:
+            # if split and split_key and row[split_key] != split:
+            #     continue  # skip if not chosen split
             smiles.append(row[smiles_key])
             if target_key: labels.append(row[target_key])
             if id_key: ids.append(row[id_key])
-    return smiles, labels, ids, skipped
+    if not smiles:
+        raise ValueError("No data, check input file.")
+    return smiles, labels, ids

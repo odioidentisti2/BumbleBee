@@ -17,12 +17,12 @@ def save_predictions(testset, out_name="predictions.csv"):
     with open(path, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(['id', 'smiles', 'target', 'prediction'])
-        for s in testset.structures:
-            prediction = round(testset.logits[s.graph.idx], 2) if s.graph else ''
+        for r in testset.records:
+            prediction = round(testset.logits[r.graph_idx], 2) if r.graph_idx is not None else ''
             writer.writerow([
-                s.id,
-                s.smiles,
-                s.label,
+                r.id,
+                r.smiles,
+                r.label,
                 prediction,                       # raw model output, at most 2 decimals; '' for invalid
             ])
     logger.info(f"\nPredictions written to: {path}")
