@@ -3,7 +3,9 @@ from torch_geometric.data import Data, Dataset as PyGDataset
 from torch_geometric.loader import  DataLoader
 from rdkit import Chem
 from rdkit.Chem.SaltRemover import SaltRemover
-from dataclasses import dataclass, field
+
+from dataclasses import dataclass
+from itertools import zip_longest
 
 import reproducibility
 import input_data
@@ -86,14 +88,14 @@ BOND_DIM = len(bond_features(_mol.GetBondWithIdx(0)))
 # ESA/data_loading/transforms.py > add_chemprop_features
 def smiles2mol(smiles):
     """Parse SMILES, strip salts, add Hs. Returns None if unusable."""
-    if smiles:
+    if smiles:  # Chem.MolFromSmiles('') returns a valid mol
         mol = Chem.MolFromSmiles(smiles)
         if mol:
             if '.' in smiles:
                 # Should I use MolStandardize instead?
                 #from rdkit.Chem.MolStandardize import LargestFragmentChooser
                 #mol = LargestFragmentChooser(preferOrganic=True).choose(mol)
-                mol = SaltRemover().StripMol(mol, dontRemoveEverything=True))
+                mol = SaltRemover().StripMol(mol, dontRemoveEverything=True)
                 if len(Chem.GetMolFrags(mol)) > 1:  # Disconnected
                     return
                 logger.info(f" Removed salts from: {smiles}")
@@ -111,19 +113,33 @@ def mol2graph(mol):
         return Data(x=node_attr, edge_index=edge_index, edge_attr=edge_attr)
 
 
-@dataclass(eq=False)
+@dataclass
 class Record:
     smiles: str
     id: str = ''
     label: str = ''
     target_str: str = ''
-    mol: Chem.Mol | None = None
     graph_idx: int | None = None  # DEBUG: used ONLY for indexing Testset.logits to output predictions!
 
 
-class _Dataset(PyGDataset):
+class DatasetErrorLogger:
     MAX_LOG = 50
+    MESSAGES = {
+        'no_mol': " [#{row}] Invalid SMILES: '{smiles}'",
+        'no_bonds': " [#{row}] No bonds: '{smiles}'",
+        'no_target': " [#{row}] Blank TARGET",
+    }
+    count = 0
 
+    def log(self, error_key, row, smiles):
+        if self.count < self.MAX_LOG:
+            logger.info(self.MESSAGES[error_key].format(row=row, smiles=smiles))
+        elif self.count == self.MAX_LOG and self.MAX_LOG > 0:
+            logger.info(" (and more...)")
+        self.count += 1
+
+
+class _Dataset(PyGDataset):
     def __init__(self, smiles_list, labels, ids):
         super().__init__()
         self.generator = reproducibility.torch_generator()
@@ -134,47 +150,43 @@ class _Dataset(PyGDataset):
         self.is_numeric = input_data.is_numeric(self.label_set)
         # binary and numeric checks BEFORE discarding for consistency with frontend
         # (=> same inferred task)
-        
-        invalid_count = 0
-        for i, smiles in enumerate(smiles_list):
+        self.errors = DatasetErrorLogger()
 
-            mol = smiles2mol(smiles)
-            
-            r = Record(smiles=smiles, mol=mol)
-            if ids: r.id = ids[i]
-            if labels: r.label = labels[i]
+        row_count = 0
+        for smiles, id_, label in zip_longest(smiles_list, ids, labels, fillvalue=''):
+            row_count += 1
+
+            r = Record(smiles=smiles, id=id_, label=label)
             self.records.append(r)
 
-            g = mol2graph(mol)
+            mol = smiles2mol(smiles)
+            graph = mol2graph(mol)
 
-            # Sanity check: structure
-            if not (g
-                    and len(g.x.shape) == 2 and g.x.shape[1] == ATOM_DIM
-                    and len(g.edge_attr.shape) == 2 and g.edge_attr.shape[1] == BOND_DIM):
-                if invalid_count < self.MAX_LOG:
-                    logger.info(f" [#{i+1}] Invalid SMILES: '{smiles}'")
-                elif invalid_count == self.MAX_LOG and self.MAX_LOG > 0:
-                    logger.info(" (and more...)")
-                invalid_count += 1
+            # Sanity checks
+            error_key = None
+            if not graph:
+                error_key = 'no_mol'
+            elif graph.edge_attr.ndim != 2:  # Redundant: or graph.x.ndim != 2
+                error_key = 'no_bonds'
+            elif labels and input_data.is_blank(label):
+                error_key = 'no_target'
+            if error_key:
+                self.errors.log(error_key, row=row_count, smiles=smiles)
                 continue
 
-            # Sanity check: label
-            if labels and input_data.is_blank(r.label):
-                if invalid_count < self.MAX_LOG:
-                    logger.info(f" [#{i+1}] has blank TARGET")
-                elif invalid_count == self.MAX_LOG and self.MAX_LOG > 0:
-                    logger.info(" (and more...)")
-                invalid_count += 1
-                continue
+            # DEBUG
+            assert graph.x.shape[1] == ATOM_DIM and graph.edge_attr.shape[1] == BOND_DIM
 
-            # Finalizing graph
-            g.record = r
-            g.idx = len(self.graphs)
-            r.graph_idx = g.idx  # DEBUG: used ONLY for indexing Testset.logits to output predictions!
-            self.graphs.append(g)
+            # Finalizing
+            graph.record = r
+            graph.mol = mol
+            graph.idx = len(self.graphs)
+            r.graph_idx = graph.idx  # DEBUG: used ONLY for indexing Testset.logits to output predictions!
+            self.graphs.append(graph)
 
         if not self.graphs:
             raise ValueError("No data, check input file.")
+
                 
     def set_target(self, binary_map=None):
         for g in self.graphs:

@@ -1,0 +1,9 @@
+id,smiles,target
+1,CC,1
+2,not_a_smiles,1
+3,CCO,
+4,C1CC,0
+5,CC(=O)[O-].[Na+],0
+6,CC.CC,1
+7,CCC,0
+8,[Na+],0
