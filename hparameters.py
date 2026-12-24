@@ -11,6 +11,12 @@ reproducibility_params = {
     # 'RAND_SEED': 15,
 }
 
+early_stop_params = {
+    'val_steps_fraction': 0.02,  # Validate every val_steps_fraction of the max_steps budget
+    'patience': 5,
+    'min_delta': 0,
+}
+
 model_params = {
     'layer_types': ['M', 'M', 'M', 'P'],  # layers after P only if PMA seeds > 1
     'in_out_mlp': 128,

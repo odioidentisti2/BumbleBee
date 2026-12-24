@@ -81,6 +81,10 @@
   accent-color: var(--teal2);
   cursor: pointer;
 }
+.params-checkbox:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 
 .params-epochs-row {
   grid-template-rows: auto auto;

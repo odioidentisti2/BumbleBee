@@ -1,4 +1,4 @@
-// Training parameters modal: exposes window.ParamsModal { open, close, values, setDatasetSize }
+// Training parameters modal: exposes window.ParamsModal { open, close, values, setDatasetSize, setValidation }
 (function () {
   const overlay = document.getElementById('params-overlay');
   if (!overlay) return;
@@ -8,7 +8,6 @@
     batch: Number(overlay.dataset.defaultBatch),
     epochs: Number(overlay.dataset.defaultEpochs),
     maxSteps: Number(overlay.dataset.defaultMaxSteps),
-    earlyStop: true,
   };
   // Default epoch count aims to reach half the max_steps budget.
   const TARGET_STEPS = Math.max(1, Math.ceil(DEFAULTS.maxSteps / 2));
@@ -25,6 +24,7 @@
   const LR_OPTIONS = [0.00001, 0.00002, 0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01];
 
   let datasetSize = null;   // training-set row count, pushed by controls.js
+  let hasValidation = false;
   let epochsEdited = false;
   let lastBatch = DEFAULTS.batch;
   let lastLr = DEFAULTS.lr;
@@ -59,6 +59,13 @@
     epochsRow.hidden = earlyStopInput.checked;
   }
 
+  // Early stop is only available with a validation set; otherwise disabled/unchecked.
+  function syncEarlyStop() {
+    earlyStopInput.disabled = !hasValidation;
+    earlyStopInput.checked = hasValidation;
+    syncEpochsVisibility();
+  }
+
   function stepBatch(dir) {
     const i = BATCH_OPTIONS.indexOf(lastBatch);
     lastBatch = BATCH_OPTIONS[Math.min(BATCH_OPTIONS.length - 1, Math.max(0, i + dir))];
@@ -77,10 +84,9 @@
     lastLr = DEFAULTS.lr;
     batchInput.value = DEFAULTS.batch;
     lrInput.value = DEFAULTS.lr;
-    earlyStopInput.checked = DEFAULTS.earlyStop;
     epochsInput.value = DEFAULTS.epochs;
     epochsEdited = false;
-    syncEpochsVisibility();
+    syncEarlyStop();
     updateDefault();
   }
 
@@ -143,6 +149,12 @@
     updateDefault();
   }
 
+  // Called by controls.js once a validation set is loaded.
+  function setValidation(has) {
+    hasValidation = has;
+    syncEarlyStop();
+  }
+
   applyDefaults();
-  window.ParamsModal = { open, close, values, setDatasetSize };
+  window.ParamsModal = { open, close, values, setDatasetSize, setValidation };
 })();

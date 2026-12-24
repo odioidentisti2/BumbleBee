@@ -1,20 +1,12 @@
 import time
 import torch
 from statistics import AccuracyTracker, R2Tracker
-from hparameters import OPTIMAL_BATCH_SIZE
+from hparameters import early_stop_params as P, OPTIMAL_BATCH_SIZE
 from copy import deepcopy  # early stop
 from dataclasses import dataclass
 
 from logging_config import getLogger
 logger = getLogger(__name__)  # INFO
-
-
-# class TrainParameters(TypedDict):
-#     lr: float
-#     batch_size: int
-#     epochs: int
-#     max_steps: int
-#     early_stop: bool
 
 
 @dataclass(frozen=True)
@@ -23,8 +15,8 @@ class TrainConfig:
     # 'weight_decay': 1e-5,
     batch_size: int = 32
     epochs: int = 100
-    max_steps: int = 5*10**4  # keep it a even number: GUI default epochs = max_steps / 2
     early_stop: bool = False
+    max_steps: int = 5*10**4,
 
 
 class Trainer:
@@ -78,24 +70,27 @@ class Trainer:
     def train(self, model, trainingset, val_set=None):
         cfg = self.config
         self.optim = torch.optim.AdamW(model.parameters(), lr=cfg.lr)
-        if cfg.early_stop:
-            max_epochs = max(1, cfg.max_steps * cfg.batch_size // len(trainingset))  # DEBUG (does not reach max_steps)
+        max_epochs = max(1, cfg.max_steps * cfg.batch_size // len(trainingset))
+        if val_set and cfg.early_stop:
+            epochs = max_epochs
         else:
-            max_epochs = cfg.epochs
+            epochs = cfg.epochs
 
         # Configuration of validation + early stop
         val_interval = stopper = None
-        if val_set:
-            val_interval = 5  # max(1, round(max_epochs / 100))  # DEBUG
+        if val_set: # DEBUG: allowing a validation set without early stopping....
+            val_interval = max(1, round(max_epochs * P['val_steps_fraction']))
             if cfg.early_stop:
-                val_interval = max(1, round(max_epochs / 100))  # DEBUG
                 stopper = EarlyStop()
+
+        logger.debug(f"Val interval: {val_interval}")  # DEBUG
+        logger.debug(f"Max epochs: {max_epochs}")  # DEBUG
 
         # Training loop
         trainingset.set_target(model.binary_map)
         loader = trainingset.get_loader(batch_size=cfg.batch_size, is_train=True)
         start_time = time.time()
-        for epoch in range(1, max_epochs + 1):
+        for epoch in range(1, epochs + 1):
             loss = self._train(model, loader)
             logger.info(f" Epoch {epoch}: Loss {loss:.3f}   ({time.time() - start_time:.0f}s)")
 
@@ -166,8 +161,8 @@ class EarlyStop:
         self.best_metric = -float("inf")
         self.best_epoch = None
         self.counter = 0
-        self.patience = 5
-        self.min_delta = 0
+        self.patience = P['patience']
+        self.min_delta = P['min_delta']
 
     def check(self, metric, model, epoch):
         if metric > self.best_metric + self.min_delta:

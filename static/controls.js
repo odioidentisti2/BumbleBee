@@ -32,6 +32,7 @@ document.addEventListener("dataset:selected", (event) => {
   const { dataset_role: role, dataset, total_rows } = event.detail;
   datasets[role] = dataset;
   if (role === "training") window.ParamsModal?.setDatasetSize(total_rows);
+  if (role === "validation") window.ParamsModal?.setValidation(true);
   refreshControls();
   if (role !== "validation") refreshConsole({ dataset, model });
 });
