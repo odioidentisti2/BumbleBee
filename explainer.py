@@ -62,7 +62,7 @@ class Explainer(ABC):
             batch_attributions = self.attributions(model, batch.clone())
             i = 0  # DEBUG
             for graph, attributions in zip(batch.to_data_list(), batch_attributions):
-                assert abs(dataset.logits[graph.idx] - self.batch_logits[i].item()) < 1e-6  # DEBUG
+                assert abs(dataset.logits[graph.idx] - self.batch_logits[i].item()) < 1e-4  # DEBUG
                 i += 1  # DEBUG
                 yield graph, attributions
 

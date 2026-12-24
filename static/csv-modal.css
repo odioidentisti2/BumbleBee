@@ -51,7 +51,6 @@
   border-radius: 9999px;
   background: var(--whitish);
   border: 1px solid var(--gray-border-strong);
-  color: var(--muted);
   cursor: pointer;
 }
 .csv-modal-body {
