@@ -16,7 +16,7 @@ class TrainConfig:
     batch_size: int = 32
     epochs: int = 100
     early_stop: bool = False
-    max_steps: int = 5*10**4,
+    max_steps: int = 5*10**4
 
 
 class Trainer:
