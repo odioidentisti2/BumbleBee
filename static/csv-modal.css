@@ -43,6 +43,7 @@
   font-size: 16px;
 }
 .csv-modal-role {
+  font-family: inherit;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -51,6 +52,7 @@
   background: var(--whitish);
   border: 1px solid var(--gray-border-strong);
   color: var(--muted);
+  cursor: pointer;
 }
 .csv-modal-body {
   padding: 25px;

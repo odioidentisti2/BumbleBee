@@ -3,8 +3,17 @@
 
   const TAB_ORDER = ["smiles", "target", "id"];
   const TAB_PLACEHOLDER = ">  Click header";
+  // Roles offered by the title-bar dropdown, per page.
+  const OPTIONS_BY_PAGE = {
+    train: [
+      { value: "training", label: "Training set" },
+      { value: "validation", label: "Validation set" },
+    ],
+    test: [{ value: "test", label: "Test set" }],
+  };
   const REQUIRED_BY_ROLE = {
-    train: new Set(["smiles", "target"]),
+    training: new Set(["smiles", "target"]),
+    validation: new Set(["smiles", "target"]),
     test: new Set(["smiles"]),
   };
 
@@ -34,9 +43,10 @@
     const col = state.columns[state.fields.target];
     if (!col) return;
 
-    if (state.role === "test") { 
+    // TARGET validation
+    if (state.role !== "training") {  // test
       if (col.distinct_labels != null || col.is_numeric) return;
-    } else if (col.is_binary) {  //TRAIN
+    } else if (col.is_binary) {  // train
       state.isBinary = true;
       state.legend = col.legend;
       return;
@@ -48,7 +58,7 @@
   }
 
   function binaryMap(state) {
-    if (state.role !== "train" || !state.isBinary || !state.legend) return null;
+    if (state.role !== "training" || !state.isBinary || !state.legend) return null;
     const { low_label, high_label, low_value, high_value } = state.legend;
     return state.flip_colors
       ? { [high_label]: low_value, [low_label]: high_value }
@@ -56,7 +66,7 @@
   }
 
   function flippedFlag(state) {
-    return state.role === "train" && state.isBinary === false && state.flip_colors;
+    return state.role === "training" && state.isBinary === false && state.flip_colors;
   }
 
   function badSmiles(state) {
@@ -68,7 +78,7 @@
   // ---------- State helpers ----------
   function createState(role) {
     return {
-      role: role === "test" ? "test" : "train",
+      role,
       file: null,
       columns: [],
       total_rows: 0,
@@ -171,7 +181,7 @@
   function renderTask(state, dom) {
     const hasTarget = state.fields.target != null;
     const isError = Boolean(state.targetError);
-    const showTask = hasTarget && (state.role === "train" || isError);
+    const showTask = hasTarget && (state.role === "training" || isError);
     dom.task.classList.toggle("is-hidden", !showTask);
     if (!showTask) {
       dom.map.classList.remove("is-visible");
@@ -189,7 +199,7 @@
           : "";
     dom.taskValue.classList.toggle("is-error", isError);
 
-    const showMap = !isError && state.role === "train" && (isBinary || isRegression);
+    const showMap = !isError && state.role === "training" && (isBinary || isRegression);
     dom.map.classList.toggle("is-visible", showMap);
     dom.map.classList.toggle("is-regression", showMap && isRegression);
     dom.map.classList.toggle("is-gradient-flipped", showMap && isRegression && state.flip_colors);
@@ -212,7 +222,7 @@
   }
 
   function render(state, dom) {
-    dom.role.textContent = state.role === "train" ? "Training set" : "Test set";
+    dom.role.value = state.role;
 
     for (const tab of TAB_ORDER) {
       const el = dom.tabs[tab];
@@ -252,12 +262,13 @@
     document.dispatchEvent(
       new CustomEvent("dataset:selected", {
         detail: {
-          dataset_info: {
+          dataset_role: state.role,
+          dataset: {
             file_name: state.file ? state.file.name : null,
             binary_map: binaryMap(state),
             flip_colors: flippedFlag(state),
+            csv_headers,
           },
-          csv_headers,
           total_rows: state.total_rows,
         },
       }),
@@ -270,6 +281,7 @@
     const templateId = opts.templateId || "csv-modal-template";
     const host = opts.host || document.body;
     const inputId = opts.inputId || null;
+    const page = opts.role === "test" ? "test" : "train";
 
     const overlay = buildModal(templateId, host);
     if (!overlay) {
@@ -277,7 +289,14 @@
       return null;
     }
     const dom = collectDom(overlay);
-    let state = createState(opts.role);
+
+    const roleOptions = OPTIONS_BY_PAGE[page];
+    dom.role.innerHTML = roleOptions
+      .map((o) => `<option value="${o.value}">${o.label}</option>`)
+      .join("");
+    const defaultRole = roleOptions[0].value;
+
+    let state = createState(defaultRole);
 
     const open = () => overlay.classList.add("is-open");
     const close = () => overlay.classList.remove("is-open");
@@ -318,6 +337,12 @@
       render(state, dom);
     });
 
+    dom.role.addEventListener("change", () => {
+      state.role = dom.role.value;
+      refreshTarget(state);
+      render(state, dom);
+    });
+
     dom.ok.addEventListener("click", () => {
       if (!isReady(state)) return;
       emit(state);
@@ -332,10 +357,9 @@
       if (event.key === "Escape" && overlay.classList.contains("is-open")) close();
     });
 
-    async function openForFile(file, roleOverride) {
+    async function openForFile(file) {
       if (!(file instanceof File)) return;
-      const role = roleOverride === "test" || roleOverride === "train" ? roleOverride : state.role;
-      state = createState(role);
+      state = createState(defaultRole);
       state.file = file;
 
       let columns, total_rows;

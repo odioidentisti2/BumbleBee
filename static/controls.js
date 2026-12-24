@@ -5,15 +5,17 @@ const gearButton = document.getElementById("parametersButton");
 const regions = document.querySelectorAll(".controls, .nav-bar");
 const setRunning = (running) => regions.forEach((el) => (el.inert = running));
 
-let datasetInfo = null;
-let csvHeaders = null;
+// Datasets keyed by role: "training"/"validation" on the train page, "test" on the test page.
+let datasets = {};
 let model = null;
 const endpoint = `/api/${document.body.dataset.page}`;
 
 
 function refreshControls() {
   const page = document.body.dataset.page;
-  const ready = page === "train" ? Boolean(datasetInfo) : Boolean(datasetInfo && model);
+  const ready = page === "train"
+    ? Boolean(datasets.training)
+    : Boolean(datasets.test && model);
   runButton.disabled = !ready;
   if (gearButton) gearButton.hidden = !ready;
   // nextButton.disabled = true;
@@ -23,15 +25,15 @@ function refreshControls() {
 if (document.body.dataset.hasTrainedModel === "true") {
   model = { trained: true };
   refreshControls();
-  refreshConsole({ dataset: datasetInfo, model });
+  refreshConsole({ dataset: datasets.test, model });
 }
 
 document.addEventListener("dataset:selected", (event) => {
-  datasetInfo = event.detail.dataset_info;
-  csvHeaders = event.detail.csv_headers;
-  window.ParamsModal?.setDatasetSize(event.detail.total_rows);
+  const { dataset_role: role, dataset, total_rows } = event.detail;
+  datasets[role] = dataset;
+  if (role === "training") window.ParamsModal?.setDatasetSize(total_rows);
   refreshControls();
-  refreshConsole({ dataset: datasetInfo, model });
+  if (role !== "validation") refreshConsole({ dataset, model });
 });
 
 gearButton?.addEventListener("click", () => window.ParamsModal?.open());
@@ -39,7 +41,7 @@ gearButton?.addEventListener("click", () => window.ParamsModal?.open());
 document.addEventListener("model:selected", (event) => {
   model = event.detail;
   refreshControls();
-  refreshConsole({ dataset: datasetInfo, model });
+  refreshConsole({ dataset: datasets.test, model });
 });
 
 // Extensions each page accepts; the train page only takes a dataset.
@@ -66,16 +68,16 @@ fileInput.addEventListener("change", () => {
 });
 
 runButton.addEventListener("click", async () => {
-  if (!datasetInfo) return;
   runButton.disabled = true;
 
   setRunning(true);
   clearConsole();
 
   const body = {
-    dataset_info: datasetInfo,
-    csv_headers: csvHeaders,
-    model_name: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
+    model: model?.trained ? "FROM TRAIN PAGE" : (model?.file_name ?? null),
+    trainingset: datasets.training ?? null,
+    validationset: datasets.validation ?? null,
+    testset: datasets.test ?? null,
   };
   if (document.body.dataset.page === "train")
     body.train_config = window.ParamsModal?.values();

@@ -168,21 +168,32 @@ def explain_next(request: Request):
 
 @app.post("/api/train")
 def run_training(body: dict):
-    dataset_info = body["dataset_info"]
-    csv_headers = body["csv_headers"]
+    train_info = body["trainingset"]
+    val_info = body.get("validationset")
     try:
         config = bumblebee.TrainConfig(**body.get("train_config", {}))
+        # Load trainingset
         trainingset = bumblebee.load_dataset(
-            dataset_info['file_name'],
-            csv_headers,
+            train_info['file_name'],
+            train_info['csv_headers'],
             kind="Training",
         )
+        # Load validation set
+        val_set = None
+        if val_info:
+            val_set = bumblebee.load_dataset(
+                val_info['file_name'],
+                val_info['csv_headers'],
+                kind="Validation",
+            )
+        # Train
         model = bumblebee.train(trainingset,
-            binary_map=dataset_info["binary_map"],
+            val_set=val_set,
+            binary_map=train_info["binary_map"],
             config=config,
         )
-        model.flip_colors = dataset_info["flip_colors"]
-        bumblebee.save(model, dataset_info['file_name'] + ".pt")  # DEBUG
+        model.flip_colors = train_info["flip_colors"]
+        bumblebee.save(model, train_info['file_name'] + ".pt")  # DEBUG
     except Exception as exc:
         show_exception(exc)
     session.model = model
@@ -192,16 +203,15 @@ def run_training(body: dict):
 
 @app.post("/api/test")
 def run_testing(body: dict):
-    dataset_info = body["dataset_info"]
-    csv_headers = body["csv_headers"]
-    model_name = body["model_name"]
+    test_info = body["testset"]
+    model_name = body["model"]
     try:
         if model_name != "FROM TRAIN PAGE":
             session.model = bumblebee.load(model_name)
             session.trained = False
         testset = bumblebee.load_dataset(
-            dataset_info['file_name'],
-            csv_headers,
+            test_info['file_name'],
+            test_info['csv_headers'],
             kind="Test")
         bumblebee.test(testset, session.model)
     except Exception as exc:
