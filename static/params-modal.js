@@ -7,12 +7,17 @@
     lr: Number(overlay.dataset.defaultLr),
     batch: Number(overlay.dataset.defaultBatch),
     epochs: Number(overlay.dataset.defaultEpochs),
+    maxSteps: Number(overlay.dataset.defaultMaxSteps),
+    earlyStop: true,
   };
-  const TARGET_UPDATES = 1;   // fixed update budget (hidden anchor)
+  // Default epoch count aims to reach half the max_steps budget.
+  const TARGET_STEPS = Math.max(1, Math.ceil(DEFAULTS.maxSteps / 2));
 
   const lrInput     = overlay.querySelector('#params-lr');
   const batchInput  = overlay.querySelector('#params-batch');
+  const earlyStopInput = overlay.querySelector('#params-early-stop');
   const epochsInput = overlay.querySelector('#params-epochs');
+  const epochsRow   = overlay.querySelector('.params-epochs-row');
   const defaultHint = overlay.querySelector('#params-epochs-default');
 
   // Batch size: powers of two (1..128); learning rate: 1-2-5 log ladder.
@@ -36,7 +41,7 @@
 
   function updateDefault() {
     if (!epochsEdited && datasetSize)
-      epochsInput.value = Math.max(1, Math.round(TARGET_UPDATES / stepsPerEpoch()));
+      epochsInput.value = Math.ceil(TARGET_STEPS / stepsPerEpoch());
     updateStepsLabel();
   }
 
@@ -46,7 +51,12 @@
     const steps = spe * Math.max(1, Number(epochsInput.value) || 1);
     defaultHint.textContent = epochsEdited
       ? `${steps.toLocaleString('en-US')} steps`
-      : `Default: ${TARGET_UPDATES.toLocaleString('en-US')} steps`;
+      : `Default: ${TARGET_STEPS.toLocaleString('en-US')} steps`;
+  }
+
+  // Early stop hides the manual epochs control.
+  function syncEpochsVisibility() {
+    epochsRow.hidden = earlyStopInput.checked;
   }
 
   function stepBatch(dir) {
@@ -59,16 +69,18 @@
   function stepLr(dir) {
     const i = LR_OPTIONS.indexOf(lastLr);
     lastLr = LR_OPTIONS[Math.min(LR_OPTIONS.length - 1, Math.max(0, i + dir))];
-    lrInput.value = lastLr.toExponential();
+    lrInput.value = lastLr;
   }
 
   function applyDefaults() {
     lastBatch = DEFAULTS.batch;
     lastLr = DEFAULTS.lr;
     batchInput.value = DEFAULTS.batch;
-    lrInput.value = DEFAULTS.lr.toExponential();
+    lrInput.value = DEFAULTS.lr;
+    earlyStopInput.checked = DEFAULTS.earlyStop;
     epochsInput.value = DEFAULTS.epochs;
     epochsEdited = false;
+    syncEpochsVisibility();
     updateDefault();
   }
 
@@ -81,7 +93,7 @@
   });
   lrInput.addEventListener('input', () => {
     const v = Number(lrInput.value);
-    if (LR_OPTIONS.includes(v)) { lastLr = v; lrInput.value = v.toExponential(); }
+    if (LR_OPTIONS.includes(v)) { lastLr = v; lrInput.value = v; }
     else stepLr(v > lastLr ? 1 : -1);   // native spinner click
   });
 
@@ -104,6 +116,8 @@
     updateStepsLabel();
   });
 
+  earlyStopInput.addEventListener('change', syncEpochsVisibility);
+
   overlay.querySelector('#params-reset').addEventListener('click', applyDefaults);
   overlay.querySelector('#params-ok').addEventListener('click', close);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
@@ -118,6 +132,7 @@
     return {
       lr: Number(lrInput.value),
       batch_size: Number(batchInput.value),
+      early_stop: earlyStopInput.checked,
       epochs: Math.max(1, Math.round(Number(epochsInput.value) || DEFAULTS.epochs)),
     };
   }

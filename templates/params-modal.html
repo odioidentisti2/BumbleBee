@@ -1,13 +1,15 @@
 <div class="params-overlay" id="params-overlay"
      data-default-lr="{{ train_cfg.lr }}"
      data-default-batch="{{ train_cfg.batch_size }}"
-     data-default-epochs="{{ train_cfg.epochs }}">
+     data-default-epochs="{{ train_cfg.epochs }}"
+     data-default-max-steps="{{ train_cfg.max_steps }}">
   <div class="params-modal" role="dialog" aria-modal="true" aria-labelledby="params-title">
     <div class="params-header">
       <div class="params-title" id="params-title">Training parameters</div>
     </div>
 
     <div class="params-body">
+
       <div class="params-row">
         <label class="params-label" for="params-lr">Learning rate</label>
         <input class="params-input" id="params-lr" type="number" min="0.00001" max="0.01" step="0.00001"
@@ -22,7 +24,13 @@
         <span></span>
       </div>
 
-      <div class="params-row params-epochs-row">
+      <div class="params-row">
+        <label class="params-label" for="params-early-stop">Early stop</label>
+        <input class="params-checkbox" id="params-early-stop" type="checkbox" checked>
+        <span></span>
+      </div>
+
+      <div class="params-row params-epochs-row" hidden>
         <label class="params-label" for="params-epochs">Epochs</label>
         <div class="params-epochs-top">
           <input class="params-input" id="params-epochs" type="number" min="1" step="1">
@@ -38,6 +46,7 @@
         </div>
         <span class="params-default" id="params-epochs-default">Default:</span>
       </div>
+      
     </div>
 
     <div class="params-actions">

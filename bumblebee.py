@@ -293,8 +293,8 @@ if __name__ == "__main__":
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info(f"DEVICE: {get_device()}")
 
-    # dataset_info = datasets.logp
-    dataset_info = datasets.muta
+    dataset_info = datasets.logp
+    # dataset_info = datasets.muta
 
     model_name = None
     # model_name = 'logp.pt'

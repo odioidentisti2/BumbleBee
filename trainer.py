@@ -22,8 +22,8 @@ class TrainConfig:
     lr: float = 1e-4
     # 'weight_decay': 1e-5,
     batch_size: int = 32
-    epochs: int = 1
-    max_steps: int = 1  #5*10**4
+    epochs: int = 100
+    max_steps: int = 5*10**4  # keep it a even number: GUI default epochs = max_steps / 2
     early_stop: bool = False
 
 
