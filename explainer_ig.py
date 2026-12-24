@@ -51,7 +51,7 @@ class IGExplainer(Explainer):
             assert torch.abs(batch_baseline.mean() - self.baseline) < 1e-4, "Baseline predictions differ from previous graphs!"
         else:
             self.baseline = batch_baseline.mean().item()
-        logger.debug(f"\nBASELINE: {self.baseline}") 
+        logger.debug(f"\nBASELINE: {self.baseline:.2f}") 
 
         # Process each graph in the batch
         # feat_importance_list = []

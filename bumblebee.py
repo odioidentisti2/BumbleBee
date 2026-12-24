@@ -297,7 +297,7 @@ if __name__ == "__main__":
     # dataset_info = datasets.muta
 
     model_name = None
-    # model_name = 'logp.pt'
+    # model_name = '10e_MUTA_train.csv.pt'
     # model_name = 'muta.pt'
 
     # logger.debug("CV, MUTA, early stop")

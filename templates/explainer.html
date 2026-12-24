@@ -76,16 +76,16 @@
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th class="tree-cell">sum</th>
+                    <th class="tree-cell">&nbsp;&nbsp;SUM</th>
                     <td class="value" data-role="sum"></td>
                   </tr>
                   {% if key == "Integrated Gradients" %}
                     <tr>
-                      <th class="tree-cell">+ baseline (neutral)</th>
+                      <th class="tree-cell">+ BASELINE (neutral)</th>
                       <td class="value" data-baseline="{{ baseline }}">{{ "%.2f" | format(baseline) }}</td>
                     </tr>
                     <tr>
-                      <th class="tree-cell">= TOTAL</th>
+                      <th class="tree-cell">= PREDICTION</th>
                       <td class="value" data-role="total"></td>
                     </tr>
                   {% endif %}
