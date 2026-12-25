@@ -32,6 +32,7 @@ logger = getLogger(__name__)
 
 # Global
 EXPLAINERS = (IGExplainer, AttentionExplainer)
+BINARY_VALUES = (-1, 1)  # (inactive, active) target values for binary classification
 
 
 def get_device():
@@ -192,11 +193,11 @@ def test(testset: Testset, model: Model) -> None:
     trainer.eval(model, testset, flag="Test")
 
 
-def GUI_explain(model: Model, testset: Testset):
+def GUI_explain(model: Model, testset: Testset, batch_size: int):
     explainers = [cls(model.calibration_data, model.flip_colors) for cls in EXPLAINERS]
 
     def stream():
-        streams = (e.explain(model, testset) for e in explainers)
+        streams = (e.explain(model, testset, batch_size) for e in explainers)
         for explanations in zip(*streams):
             payload = {}
             for e, (graph, attributions) in zip(explainers, explanations):
@@ -217,7 +218,10 @@ def _main_loop(dataset_info, model_name=None):
 
     csv_headers = dataset_info['csv_headers']
     train_name, test_name = dataset_info['train'], dataset_info['test']
-    binary_map = dataset_info['binary_map']
+    if bit_map := dataset_info['bit_map']:
+        binary_map = {label: BINARY_VALUES[bit] for label, bit in bit_map.items()}
+    else:
+        binary_map = None
     flip_colors = dataset_info['flip_colors']
 
     if not model_name:  # Train model

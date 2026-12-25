@@ -1,10 +1,10 @@
-from hparameters import BINARY_VALUES
+
 
 # Mutagenicity
 muta = {
     'train' : 'MUTA_train.csv',
     'test' : 'MUTA_test.csv',
-    'binary_map' : {'Mutagenic': BINARY_VALUES[1], 'NON-Mutagenic': BINARY_VALUES[0]},
+    'bit_map' :  {'NON-Mutagenic': 0, 'Mutagenic': 1},
     'flip_colors' : False,
     'csv_headers' : {
         'smiles': 'SMILES',
@@ -19,7 +19,7 @@ muta = {
 logp = {
     'train' : 'LOGP_train.csv',
     'test' : 'LOGP_test.csv',
-    'binary_map' : None,
+    'bit_map' : None,
     'flip_colors' : False,
     'csv_headers' : {
         'smiles': 'SMILES',
@@ -34,7 +34,7 @@ logp = {
 #     'task': 'binary_classification',
 #     'file_name': 'MUTA_train.csv',
 #     'path': 'DATASETS/MUTA_train.csv',
-#     'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1}
+#     'bit_map': {'Mutagenic': 1, 'NON-Mutagenic': 0}
 # }
 
 # muta_test = {
@@ -63,7 +63,7 @@ logp = {
 #     'task': 'binary_classification',
 #     'file_name': 'MUTA_SARPY_4204.csv',
 #     'path': 'DATASETS/MUTA_SARPY_4204.csv',
-#     'tox_map': {'Mutagenic': 1, 'NON-Mutagenic': -1},
+#     'bit_map': {'Mutagenic': 1, 'NON-Mutagenic': 0},
 #     # Split info (optional)
 #     'train_split': 'Training',
 #     'test_split': 'Test',

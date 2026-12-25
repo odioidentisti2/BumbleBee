@@ -1,11 +1,3 @@
-from pprint import pformat
-
-
-OPTIMAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # For speed/memory tradeoff (DON'T USE FOR TRAINING)
-EXPLAIN_BATCH_SIZE = 8
-BINARY_VALUES = (-1, 1)  # (low, high) target values for binary classification
-
-
 reproducibility_params = {
     'RAND_SEED': 42,
     # 'RAND_SEED': 15,
@@ -33,26 +25,27 @@ attention_params = {
     'PMA_dropout': 0.0,
 }
 
-parameters = (reproducibility_params, model_params, attention_params)
 
-def parameter_summary():
-    lines = ["PARAMETERS:"]
-    for dict in parameters:
-        lines.append(pformat(dict))
-    return '\n' + '\n'.join(lines)
+# parameters = (reproducibility_params, model_params, attention_params)
+
+# from pprint import pformat
+# def parameter_summary():
+#     lines = ["PARAMETERS:"]
+#     for dict in parameters:
+#         lines.append(pformat(dict))
+#     return '\n' + '\n'.join(lines)
 
 
-
-    ## ESA: README
-    # lr = 0.0001
-    # BATCH_SIZE = 128
-    # HIDDEN_DIM = 256  (= graph_dim)
-    # MLP_hidden_dim = 256 (graph-level) or 512 (node-level)
-    # NUM_HEADS = 16  (= 4 in the template)
-    # LAYER_TYPES = 'MMSP' default; 'MSMSMP' graph-level
-    # DROPOUT = 0 !!!!!!!!!
-    # weight_decay = 1e-10 nel README (useless)
-    ## ESA (hardcoded)
-    # PMA seeds = 32
-    # model's MLP hidden dimension = 128
-    # model's MLP dropout = 0
+## ESA: README
+# lr = 0.0001
+# BATCH_SIZE = 128
+# HIDDEN_DIM = 256  (= graph_dim)
+# MLP_hidden_dim = 256 (graph-level) or 512 (node-level)
+# NUM_HEADS = 16  (= 4 in the template)
+# LAYER_TYPES = 'MMSP' default; 'MSMSMP' graph-level
+# DROPOUT = 0 !!!!!!!!!
+# weight_decay = 1e-10 nel README (useless)
+## ESA (hardcoded)
+# PMA seeds = 32
+# model's MLP hidden dimension = 128
+# model's MLP dropout = 0

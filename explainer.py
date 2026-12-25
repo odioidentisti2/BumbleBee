@@ -1,6 +1,5 @@
 import torch
 
-from hparameters import EXPLAIN_BATCH_SIZE
 from graphic import depict as draw_molecule
 
 from abc import ABC, abstractmethod
@@ -54,9 +53,9 @@ class Explainer(ABC):
     def depict(self, graph, weights, intensity=1):
         return draw_molecule(graph, self._transform(weights) * intensity, self.color_scheme)
 
-    def explain(self, model, dataset):
+    def explain(self, model, dataset, batch_size=1):
         model.eval()
-        loader = dataset.get_loader(EXPLAIN_BATCH_SIZE, is_train=False)
+        loader = dataset.get_loader(batch_size, is_train=False)
         for batch in loader:
             batch = batch.to(model.device)
             batch_attributions = self.attributions(model, batch.clone())

@@ -1,12 +1,17 @@
 import time
 import torch
-from statistics import AccuracyTracker, R2Tracker
-from hparameters import early_stop_params as P, OPTIMAL_BATCH_SIZE
+
 from copy import deepcopy  # early stop
 from dataclasses import dataclass
 
+from statistics import AccuracyTracker, R2Tracker
+from hparameters import early_stop_params as P
+
 from logging_config import getLogger
 logger = getLogger(__name__)  # INFO
+
+
+EVAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # Optimal batch size for speed/memory tradeoff
 
 
 @dataclass(frozen=True)
@@ -22,7 +27,6 @@ class TrainConfig:
 class Trainer:
 
     def __init__(self, binary_map=None, config: TrainConfig | None = None):
-        # self.parameters = {**P, **(parameters or {})}
         self.config = config or TrainConfig() 
         self.optim = None
         if binary_map:
@@ -109,7 +113,7 @@ class Trainer:
             return_statistics = True
         else:
             return_statistics = False
-        loader = testset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
+        loader = testset.get_loader(batch_size=EVAL_BATCH_SIZE[model.device.type])
         logits, loss = self._eval(model, loader, return_statistics)
         testset.logits = logits  # Store predictions
         if return_statistics:
@@ -127,7 +131,7 @@ class Trainer:
     def calibrate(self, model, trainingset):
         from explainer import _to_undirected
         model.track_attention()
-        loader = trainingset.get_loader(batch_size=OPTIMAL_BATCH_SIZE[model.device.type])
+        loader = trainingset.get_loader(batch_size=EVAL_BATCH_SIZE[model.device.type])
         logits, loss = self._eval(model, loader)
         self.tracker.init()
         self.tracker.update(logits, [g.y.item() for g in trainingset.graphs])

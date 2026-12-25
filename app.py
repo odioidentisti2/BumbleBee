@@ -15,11 +15,14 @@ from typing import NoReturn
 
 import bumblebee
 import input_data
-from hparameters import EXPLAIN_BATCH_SIZE, BINARY_VALUES
-
 
 from pathlib import Path
+
+## Globals
 BASE_DIR = Path(__file__).resolve().parent
+DEVICE_NAME = str(bumblebee.get_device())
+EXPLAIN_BATCH_SIZE = 8
+
 
 logger = logging.getLogger(__name__) 
 
@@ -90,7 +93,6 @@ class AppSession:
 session = AppSession()
 
 
-DEVICE_NAME = str(bumblebee.get_device())
 explain_lock = threading.Lock()  # a generator cannot be resumed from two threads
 
 
@@ -129,7 +131,7 @@ def test(request: Request):
 @app.get("/explain", response_class=HTMLResponse)
 def explain(request: Request):
     if session.testset is None: raise HTTPException(400, "Run a test first")
-    session.explainers, session.stream = bumblebee.GUI_explain(session.model, session.testset)
+    session.explainers, session.stream = bumblebee.GUI_explain(session.model, session.testset, EXPLAIN_BATCH_SIZE)
     session.shown = {}
     return _explainer_page(request)
 
@@ -229,7 +231,8 @@ def csv_preview(body: dict):
         for col in columns:
             if col['is_binary']:
                 low, high = col['distinct_labels']
-                col['legend'] = legend({low: BINARY_VALUES[0], high: BINARY_VALUES[1]})
+                col['legend'] = legend({low: bumblebee.BINARY_VALUES[0],
+                                        high: bumblebee.BINARY_VALUES[1]})
     except Exception as exc:
         show_exception(exc)
     return {"columns": columns,
