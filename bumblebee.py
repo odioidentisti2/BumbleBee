@@ -23,7 +23,7 @@ from pprint import pformat
 # import statistics
 
 # CLI
-import datasets
+import _datasets
 
 # Log
 from logging_config import getLogger
@@ -297,7 +297,7 @@ if __name__ == "__main__":
     logger.info(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info(f"DEVICE: {get_device()}")
 
-    dataset_info = datasets.logp
+    dataset_info = _datasets.logp
     # dataset_info = datasets.muta
 
     model_name = None

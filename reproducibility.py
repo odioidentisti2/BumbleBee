@@ -1,6 +1,6 @@
 import torch
 
-from hparameters import reproducibility_params
+from _hparameters import reproducibility_params
 
 RAND_SEED = reproducibility_params['RAND_SEED']
 

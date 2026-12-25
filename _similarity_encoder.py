@@ -7,7 +7,7 @@ from rdkit.Chem import Draw
 import matplotlib.pyplot as plt
 
 ## Inputs
-dataset_info = datasets.muta
+dataset_info = _datasets.muta
 model_name = 'muta.pt'
 start_time = time.time()
 

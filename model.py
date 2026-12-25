@@ -4,7 +4,7 @@ from architectures import ESA, mlp
 from adj_mask_utils import edge_adjacency, edge_mask
 
 from molecular_data import ATOM_DIM, BOND_DIM
-from hparameters import model_params as PARAMS
+from _hparameters import model_params as PARAMS
 
 
 # # to be detached

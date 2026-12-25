@@ -26,9 +26,8 @@ attention_params = {
 }
 
 
-# parameters = (reproducibility_params, model_params, attention_params)
-
 # from pprint import pformat
+# parameters = (reproducibility_params, model_params, attention_params)
 # def parameter_summary():
 #     lines = ["PARAMETERS:"]
 #     for dict in parameters:

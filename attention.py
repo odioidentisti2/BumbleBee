@@ -4,7 +4,7 @@ from torch.nn import functional as F
 from torch.nn.init import xavier_normal_, xavier_uniform_, constant_ 
 from torch.nn.attention import SDPBackend, sdpa_kernel
 
-from hparameters import attention_params as PARAMS
+from _hparameters import attention_params as PARAMS
 
 from logging_config import getLogger
 logger = getLogger(__name__)
