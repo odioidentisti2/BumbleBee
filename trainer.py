@@ -5,13 +5,17 @@ from copy import deepcopy  # early stop
 from dataclasses import dataclass
 
 from statistics import AccuracyTracker, R2Tracker
-from hparameters import early_stop_params as P
 
 from logging_config import getLogger
 logger = getLogger(__name__)  # INFO
 
 
 EVAL_BATCH_SIZE = {'cpu': 8, 'cuda': 64}  # Optimal batch size for speed/memory tradeoff
+
+# DEBUG: globals even if they should belong to EarlyStop,
+# (just to allow validation without stopper)
+MAX_STEPS = 5*10**4
+VAL_STEPS_FRACTION = 0.02  # Validate every val_steps_fraction of the max_steps budget
 
 
 @dataclass(frozen=True)
@@ -21,7 +25,7 @@ class TrainConfig:
     batch_size: int = 32
     epochs: int = 100
     early_stop: bool = False
-    max_steps: int = 5*10**4
+    max_steps: int = MAX_STEPS  # DEBUG: the GUI uses it to compute a default epoch value
 
 
 class Trainer:
@@ -74,7 +78,7 @@ class Trainer:
     def train(self, model, trainingset, val_set=None):
         cfg = self.config
         self.optim = torch.optim.AdamW(model.parameters(), lr=cfg.lr)
-        max_epochs = max(1, cfg.max_steps * cfg.batch_size // len(trainingset))
+        max_epochs = max(1, MAX_STEPS * cfg.batch_size // len(trainingset))
         if val_set and cfg.early_stop:
             epochs = max_epochs
         else:
@@ -83,7 +87,7 @@ class Trainer:
         # Configuration of validation + early stop
         val_interval = stopper = None
         if val_set: # DEBUG: allowing a validation set without early stopping....
-            val_interval = max(1, round(max_epochs * P['val_steps_fraction']))
+            val_interval = max(1, round(max_epochs * VAL_STEPS_FRACTION))
             if cfg.early_stop:
                 stopper = EarlyStop()
 
@@ -108,7 +112,6 @@ class Trainer:
 
     def eval(self, model, testset, flag):
         if not testset.is_blind:
-            # MONKEY PATCH: don't send binary_map for regression
             testset.set_target(model.binary_map)
             return_statistics = True
         else:
@@ -160,13 +163,16 @@ class Trainer:
 
 
 class EarlyStop:
+    # max_steps = 5*10**4
+    # val_steps_fraction = 0.02  # Validate every val_steps_fraction of the max_steps budget
+    patience = 5
+    min_delta = 0
+
     def __init__(self):
         self.best_state = None
         self.best_metric = -float("inf")
         self.best_epoch = None
         self.counter = 0
-        self.patience = P['patience']
-        self.min_delta = P['min_delta']
 
     def check(self, metric, model, epoch):
         if metric > self.best_metric + self.min_delta:
